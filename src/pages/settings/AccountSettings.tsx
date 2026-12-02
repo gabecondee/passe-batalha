@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DoorOpen, Monitor, LogOut, Trash2, AlertTriangle, Download, Calendar } from 'lucide-react';
+import { DoorOpen, Monitor, LogOut, Calendar } from 'lucide-react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { SettingsHeader } from '@/components/settings/SettingsHeader';
 import { supabase } from '@/integrations/supabase/client';

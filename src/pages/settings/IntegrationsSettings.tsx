@@ -1,4 +1,4 @@
-import { Link2, Calendar, Wallet, Phone, RefreshCw } from 'lucide-react';
+import { Link2, Calendar, RefreshCw } from 'lucide-react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { SettingsHeader } from '@/components/settings/SettingsHeader';
 import { useAgenda } from '@/hooks/useAgenda';

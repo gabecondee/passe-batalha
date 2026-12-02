@@ -6,9 +6,8 @@ import {
   Apple,
   Plus,
   ChevronRight,
-  UtensilsCrossed,
   Target,
-  Weight,
+  Weight
 } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { MainLayout } from '@/components/layout/MainLayout';

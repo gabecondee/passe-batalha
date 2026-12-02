@@ -26,7 +26,6 @@ import ProfileSettings from "./pages/settings/ProfileSettings";
 import GameplaySettings from "./pages/settings/GameplaySettings";
 import AppearanceSettings from "./pages/settings/AppearanceSettings";
 import IntegrationsSettings from "./pages/settings/IntegrationsSettings";
-import DataSettings from "./pages/settings/DataSettings";
 import StatisticsSettings from "./pages/settings/StatisticsSettings";
 import FragmentsSettings from "./pages/settings/FragmentsSettings";
 import SupportSettings from "./pages/settings/SupportSettings";

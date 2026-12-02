@@ -15,8 +15,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+  DialogTitle
 } from '@/components/ui/dialog';
 import {
   Skull, Swords, Trophy, XCircle, Star, ArrowLeft,

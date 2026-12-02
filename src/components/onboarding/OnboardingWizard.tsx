@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, ChevronRight, Upload, RefreshCw, Check, Loader2, Shield, Camera, Plus, Dumbbell, Brain, Sparkle, Briefcase, DollarSign, ArrowLeft, Mail, Lock, Download, AlertCircle } from 'lucide-react';
+import { ChevronRight, Upload, RefreshCw, Check, Loader2, Camera, Plus, Dumbbell, Brain, Sparkle, Briefcase, DollarSign, ArrowLeft, Mail, Lock, Download, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
@@ -13,18 +13,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { StepIndicator } from './StepIndicator';
 import hakimImage from '@/assets/hakim-mascot.webp';
 import hakimV2 from '@/assets/hakim-mascot-v2.webp';
-import hakimV3 from '@/assets/hakim-mascot-v3.jpeg';
-import hakimOwlRunesAsset from '@/assets/hakim-owl-runes.png.asset.json';
 import hakim2 from '@/assets/hakim2.webp';
 
 import logoSrc from '@/assets/logo.png';
-import hakimOwlMentor from '@/assets/hakim-owl-mentor.png';
-import hakimOwlSkills from '@/assets/hakim-owl-skills.png';
-import hakimOwlSummary from '@/assets/hakim-owl-summary.png';
-import hakimSummaryOwlAsset from '@/assets/hakim-summary-owl.png.asset.json';
 import { SkillsRadar } from '@/components/dashboard/SkillsRadar';
 import { Star } from 'lucide-react';
-import passeBatalhaLogo from '@/assets/passe-batalha-logo.png';
 import curandeiroImg from '@/assets/class-curandeiro.webp';
 import warriorImg from '@/assets/class-warrior-v2.webp';
 import mageImg from '@/assets/class-mage-v2.webp';

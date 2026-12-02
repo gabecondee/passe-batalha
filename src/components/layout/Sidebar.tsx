@@ -1,14 +1,12 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  TreeDeciduous, 
-  Target, 
-  Backpack, 
-  Trophy, 
+import {
+  LayoutDashboard,
+  TreeDeciduous,
+  Target,
+  Backpack,
+  Trophy,
   Skull,
-  Menu,
-  X,
   Settings
 } from 'lucide-react';
 import { cn } from '@/lib/utils';

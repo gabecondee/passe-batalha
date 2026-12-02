@@ -14,7 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import { AGENDA_CATEGORIES, AgendaCategory, AgendaEvent, AgendaRecurrence } from '@/types/agenda';
+import { AgendaCategory, AgendaEvent, AgendaRecurrence } from '@/types/agenda';
 import { useAgenda } from '@/hooks/useAgenda';
 
 export interface AgendaEventInput {

@@ -2,11 +2,6 @@ import { useState } from 'react';
 import { EnergyCheckin } from '@/components/dashboard/EnergyCheckin';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { LevelUpOverlay } from '@/components/ui/LevelUpOverlay';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { toast } from 'sonner';
 import { SkillsRadar } from '@/components/dashboard/SkillsRadar';
 import { useGame } from '@/contexts/GameContext';
 import { useBoss } from '@/contexts/BossContext';
@@ -15,11 +10,24 @@ import { XP_PER_ACTION, toISODate, weekDayOf } from '@/lib/missionRewards';
 import { isMissionActive } from '@/lib/missionStatus';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Zap, Flame, Star, Shield, Trophy, Swords, ChevronRight,
-  Target, Calendar as CalendarIcon, Skull, Check, ShoppingCart, Gem, X, User, Dumbbell
+  Zap,
+  Flame,
+  Star,
+  Trophy,
+  Swords,
+  ChevronRight,
+  Target,
+  Calendar as CalendarIcon,
+  Skull,
+  Check,
+  ShoppingCart,
+  Gem,
+  X,
+  User,
+  Dumbbell
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useStreakReward, addFragments } from '@/hooks/useStreakReward';
+import { useStreakReward } from '@/hooks/useStreakReward';
 import { cn } from '@/lib/utils';
 
 

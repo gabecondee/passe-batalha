@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isNavItemActive } from '@/lib/navModules';
-import { motion, AnimatePresence } from 'framer-motion';
 
 const navItems = [
   { path: '/app', label: 'Home', icon: LayoutDashboard },

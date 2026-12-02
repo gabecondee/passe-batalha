@@ -1,6 +1,6 @@
 import { MainLayout } from '@/components/layout/MainLayout';
 import { ThemeSelector } from '@/components/theme/ThemeSelector';
-import { Settings, Paintbrush } from 'lucide-react';
+import { Settings } from 'lucide-react';
 
 export default function SettingsPage() {
   return (

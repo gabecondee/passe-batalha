@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Zap, X, ChevronRight } from 'lucide-react';
+import { Zap, ChevronRight } from 'lucide-react';
 import { emit } from '@/lib/eventBus';
 import { toISODate } from '@/lib/missionRewards';
 import { cn } from '@/lib/utils';
