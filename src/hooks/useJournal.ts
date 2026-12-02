@@ -24,7 +24,6 @@ export interface JournalEntry {
   readingMinutes: number;
 }
 
-const STORAGE_KEY = 'passe_journal_entries_v1';
 
 export interface JournalCategoryMeta {
   id: JournalCategory;

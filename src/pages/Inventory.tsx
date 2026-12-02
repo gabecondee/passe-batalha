@@ -45,12 +45,6 @@ export default function Inventory() {
   const { summary } = useFinances();
   const { state: streakState, ready: economyReady } = useStreakReward();
 
-  const investDisplay =
-    'R$ ' +
-    summary.totalInvestments.toLocaleString('pt-BR', {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    });
 
   const resources = [
     { id: 'shields', label: 'Bloqueadores', value: economyReady ? formatCompactNumber(streakState.streak_shields) : '—', icon: Shield, color: 'text-[#38bdf8]', border: 'border-[#38bdf8]/40' },

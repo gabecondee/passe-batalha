@@ -30,8 +30,6 @@ const ICONS: Record<AttributeType, typeof Dumbbell> = {
   financial: DollarSign,
 };
 
-const MAX = 20;
-
 export function SkillsRadar({ attributes }: { attributes: Attribute[] }) {
   const [hovered, setHovered] = useState<AttributeType | null>(null);
 
@@ -50,7 +48,6 @@ export function SkillsRadar({ attributes }: { attributes: Attribute[] }) {
     const a = angleFor(i);
     return [cx + Math.cos(a) * r, cy + Math.sin(a) * r] as const;
   };
-  const point = (i: number, v: number) => axisPoint(i, (v / MAX) * radius);
 
   // Radar shows RELATIVE development between skills, not absolute XP.
   // Polygon stays within a fixed band (10%-70% of radius) regardless of XP scale.

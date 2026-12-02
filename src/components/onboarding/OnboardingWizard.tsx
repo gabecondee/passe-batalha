@@ -64,7 +64,6 @@ export function OnboardingWizard({ onComplete, initialAuthView = 'intro' }: Onbo
   // Use state with a function to determine initial screen synchronously
   const [screen, setScreen] = useState<Screen>(user ? 'meet' : 'start');
   const [authView, setAuthView] = useState<'intro' | 'login'>(initialAuthView);
-  const loginMode = 'returning';
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [authLoading, setAuthLoading] = useState(false);

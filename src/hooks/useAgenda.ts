@@ -11,7 +11,6 @@ import {
   normalizeCategory 
 } from '@/types/agenda';
 import { useGame } from '@/contexts/GameContext';
-import { WeekDay } from '@/types/game';
 import {
   createPrimaryEvent,
   deletePrimaryEvent,
@@ -24,10 +23,6 @@ import { emit, useBusEvent } from '@/lib/eventBus';
 import { toISODate } from '@/lib/missionRewards';
 import { confirmWorkout } from '@/services/workoutCompletion';
 
-// Mission WeekDay → JS day index (0=Sun..6=Sat)
-const WEEKDAY_TO_INDEX: Record<WeekDay, number> = {
-  dom: 0, seg: 1, ter: 2, qua: 3, qui: 4, sex: 5, sab: 6,
-};
 
 const TRAINING_KEY_TO_INDEX: Record<string, number> = {
   D: 0, S1: 1, T: 2, Q1: 3, Q2: 4, S2: 5, S3: 6,

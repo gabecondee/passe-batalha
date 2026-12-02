@@ -89,7 +89,6 @@ const AREAS: AreaMeta[] = [
   },
 ];
 
-const XP_PER_LEVEL = 100;
 
 function ReadOnlySkillRow({ skill, color, onDelete }: { skill: Skill; color: string; onDelete?: (id: string) => void }) {
   return (

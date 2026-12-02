@@ -8,10 +8,9 @@ import { TrainingPlanDialog, TrainingPlan, WeekDayKey } from '@/components/train
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useGame } from '@/contexts/GameContext';
 import { toast } from '@/hooks/use-toast';
-import { useTraining, MUSCLES, MuscleId } from '@/lib/workoutStorage';
+import { useTraining, MUSCLES } from '@/lib/workoutStorage';
 import { cn } from '@/lib/utils';
 
-const STORAGE_KEY = 'training_plan_v1';
 
 const DAY_LABELS: Record<WeekDayKey, string> = {
   D: 'Domingo',
@@ -25,10 +24,6 @@ const DAY_LABELS: Record<WeekDayKey, string> = {
 
 const DAY_ORDER: WeekDayKey[] = ['S1', 'T', 'Q1', 'Q2', 'S2', 'S3', 'D'];
 
-const MUSCLE_NAME: Record<MuscleId, string> = MUSCLES.reduce((acc, m) => {
-  acc[m.id] = m.name;
-  return acc;
-}, {} as Record<MuscleId, string>);
 
 export default function Training() {
   const [open, setOpen] = useState(false);

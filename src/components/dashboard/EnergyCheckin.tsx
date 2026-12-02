@@ -83,9 +83,6 @@ function getEnergyColor(level: number): string {
   return 'hsl(140, 70%, 45%)';
 }
 
-function getTodayKey() {
-  return `energy-checkin-${toISODate(new Date())}`;
-}
 
 export function EnergyCheckin() {
   const [open, setOpen] = useState(false);

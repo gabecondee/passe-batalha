@@ -89,8 +89,6 @@ export default function BossDetail() {
     : bossHealth > 30 ? 'text-yellow-400'
     : 'text-red-400';
 
-  const successCount = battle.days.filter(d => d.status === 'success').length;
-  const failCount = battle.days.filter(d => d.status === 'fail').length;
   const selectedDayData = selectedDay ? battle.days.find(d => Number(d.day) === selectedDay) : null;
   const calendarStartOffset = getCalendarStartOffset(battle.startedAt);
   const liveCurrentDay = isActive

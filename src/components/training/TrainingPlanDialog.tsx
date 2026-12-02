@@ -110,7 +110,6 @@ export function TrainingPlanDialog({ open, onOpenChange, initial, onSave }: Trai
   const { user, refreshProfile } = useGame();
 
   const profileAge = useMemo(() => calculateAgeFromBirthDate(user.birthDate), [user.birthDate]);
-  const hasFullBio = Boolean(profileAge !== null && user.weight && user.height);
 
   const [birthDate, setBirthDate] = useState<string>(user.birthDate || '');
   const [age, setAge] = useState<number>(profileAge ?? initial?.age ?? 25);

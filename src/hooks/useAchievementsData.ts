@@ -422,7 +422,6 @@ export function useAchievementsData() {
   return { achievements, summary, byRarity, popup, dismissPopup };
 }
 
-type Stats = ReturnType<typeof useAchievementsData> extends unknown ? Record<string, unknown> : never;
 
 function evaluateRequirement(
   req: Requirement,
