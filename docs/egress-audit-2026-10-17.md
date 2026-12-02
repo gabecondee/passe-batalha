@@ -1,5 +1,8 @@
 # Auditoria de egress — 17/10/2026
 
+> Medição histórica de 17/10/2026. Números e menções a “resultado atual”
+> correspondem àquela coleta, não a uma medição contínua do ambiente.
+
 Consulta de produção realizada em 17/10/2026 às 15:58 (America/Sao_Paulo).
 Foram lidas referências do banco e cabeçalhos HTTP; nenhum dado foi alterado no
 Supabase. Duas respostas GET foram verificadas com cancelamento do corpo.

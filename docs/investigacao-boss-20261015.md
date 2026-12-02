@@ -1,5 +1,8 @@
 # Investigação de recorrência — 15/10/2026
 
+> Registro histórico de um incidente. As evidências e referências de versão
+> descrevem aquele momento; não comprovam o estado do banco ou deploy atual.
+
 ## Limite da conclusão
 
 O usuário informou uma correção manual em uma batalha específica, trocando todo `fail` por `success`, reativando a batalha e compensando XP. O histórico resultante, sozinho, não comprova a origem das falhas anteriores. Não houve acesso autenticado direto às batalhas privadas; os resultados de produção abaixo foram fornecidos pelo usuário após executar o diagnóstico.

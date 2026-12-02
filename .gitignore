@@ -31,3 +31,6 @@ dist-ssr
 # Administrative image migration reports contain original profile image URLs.
 .storage-image-optimization/
 __pycache__/
+
+# Generated development PWA files (keep local copies).
+/dev-dist/

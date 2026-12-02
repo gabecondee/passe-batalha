@@ -1,5 +1,9 @@
 # Auditoria dos golpes no boss — 13/10/2026
 
+> Diagnóstico histórico, anterior às correções documentadas em
+> `protecao-golpes-boss.md` e `correcao-administrativa-boss.md`.
+> As menções a “código atual” referem-se à data da auditoria.
+
 ## Resultado
 
 Há um cenário reproduzido no código atual que explica um golpe salvo aparecer depois como falha: uma sessão desatualizada grava por cima do histórico de outra sessão. Não houve acesso a dados ou logs de produção; portanto, ainda não é possível atribuir todos os relatos a esse cenário. Nenhuma lógica de produção foi alterada nesta auditoria.

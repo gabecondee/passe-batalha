@@ -1,5 +1,8 @@
 # Relatório de Auditoria — Passe de Batalha
 
+> Histórico de julho de 2026. Há descrições superadas (persistência, ranking e
+> popup global, por exemplo). Não usar como especificação atual; consulte o README.
+
 Data: 2026-07-12
 Escopo: integração e sincronização entre todas as áreas do app (XP, Skills, Missões, Agenda, Diário, Dieta, Treinos, Finanças, Conquistas, Fragmentos, Inventário, Dashboard, Ranking, Estatísticas, Perfil).
 
