@@ -101,12 +101,14 @@ export default function Agenda() {
   const [editingEvent, setEditingEvent] = useState<AgendaEvent | null>(null);
   const [todayOpen, setTodayOpen] = useState(true);
 
-  const now = new Date();
+  const renderTime = Date.now();
+  const now = new Date(renderTime);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   // Aggregate counts across all events
   const counts = useMemo(() => {
+    const now = new Date(renderTime);
     let pending = 0;
     let done = 0;
     let overdue = 0;
@@ -117,8 +119,7 @@ export default function Agenda() {
       else overdue += 1;
     });
     return { pending, done, overdue };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events]);
+  }, [events, renderTime]);
 
   const selectedIsToday = isSameDay(selectedDay, today);
   const selectedDayEvents = useMemo(
@@ -129,13 +130,13 @@ export default function Agenda() {
 
   // Days (in current month view) that contain at least one overdue event.
   const overdueDayKeys = useMemo(() => {
+    const now = new Date(renderTime);
     const s = new Set<string>();
     events.forEach((e) => {
       if (statusOf(e, now) === 'overdue') s.add(e.date);
     });
     return s;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events]);
+  }, [events, renderTime]);
 
   // Month grid
   const monthDays = useMemo(() => {
