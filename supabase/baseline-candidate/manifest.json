@@ -1,0 +1,16 @@
+{
+  "candidate": "20261203000415_initial_schema.sql",
+  "status": "candidate-not-executed",
+  "sha256": "dd5eb8db56a29b41f3a5fb2e140c5292b495a2526abeaf937b7c61a3c0794c51",
+  "tables": 30,
+  "columns": 259,
+  "defaults": 97,
+  "constraints": 72,
+  "indexes": 43,
+  "functions": 11,
+  "triggers": 8,
+  "policies": 85,
+  "buckets": 2,
+  "definitionMismatches": [],
+  "secretPatternCandidates": false
+}

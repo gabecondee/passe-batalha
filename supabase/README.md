@@ -1,0 +1,111 @@
+# Supabase — operação local e baseline
+
+## Estado atual
+
+`baseline-candidate/20261203000415_initial_schema.sql` é uma **candidata não
+executada nem validada**, fora de `migrations/`. Não aplicar em produção.
+O identificador foi gerado por `supabase migration new initial_schema` da CLI
+3.5.0 em projeto temporário; usa o relógio UTC da CLI, não uma data histórica.
+Origem: catálogos de produção consultados exclusivamente pelo MCP
+`supabase-auditoria`, papel `supabase_read_only_user`, leitura habilitada.
+A captura ocorreu em 02/12/2026 no horário de São Paulo.
+
+O SQL contém definições reais de 30 tabelas (259 colunas), view com seis colunas,
+97 defaults, 72 constraints, 43 índices (os associados a constraints são criados
+por elas), 11 funções, oito triggers, 85 políticas e configuração de dois buckets.
+Inclui owners dos objetos públicos, grants explícitos, ACLs de schemas e default
+privileges de public/storage. Valores de referência não foram exportados.
+
+É uma reconstrução a partir de catálogos, **não um pg_dump**. A captura principal
+foi uma consulta; ACLs complementares foram obtidas em outra consulta. Ainda é
+necessário confrontar a candidata com exportação oficial consistente, validar
+grantors, atributos de schemas/roles, dependências e diferenças da stack local.
+O manifesto registra hash e verificações estáticas, não equivalência executada.
+
+## Diretórios preservados
+
+- `migrations/`: 14 arquivos históricos; não foram substituídos.
+- `functions/`: Edge Functions existentes, sem alterações.
+- SQLs da raiz e `diagnostics/`: histórico original, incluindo reparos de escrita.
+- `baseline-candidate/`: preparação isolada; não participa da execução automática.
+
+Não executar os SQLs históricos em lote. A futura separação em legacy/maintenance
+depende de validar a baseline. Cópias brutas e metadados privados ficam em
+`.hygiene-recovery.local/`, ignorada pelo Git, fora deste diretório operacional.
+
+## Ferramentas
+
+A CLI 3.5.0 foi obtida em cache npm isolado; package.json e lockfiles da aplicação
+não foram alterados. Não executá-la na raiz neste workspace: a versão encontrou
+erro ao interpretar o `.env` existente. O arquivo não foi alterado. Usar diretório
+temporário independente e `--workdir` explícito, conforme a ajuda dessa versão.
+
+Docker, psql e pg_dump 17 não foram encontrados. Para o proprietário preparar o
+Windows, instalar Docker Desktop pelo instalador oficial ou, após autorizar os
+serviços e requisitos de virtualização:
+
+```powershell
+winget install --exact --id Docker.DockerDesktop
+```
+
+Iniciar Docker Desktop manualmente e confirmar `docker version`. Nenhum serviço
+ou recurso de virtualização foi instalado/habilitado por esta etapa. Clientes
+PostgreSQL 17 podem ser usados em container isolado, sem instalação global:
+
+```powershell
+docker run --rm postgres:17 psql --version
+docker run --rm postgres:17 pg_dump --version
+```
+
+Esses comandos apenas verificam ferramentas; não fornecem credenciais remotas.
+Não copiar URL/chaves da aplicação de produção para a stack descartável.
+
+## Validação a executar quando Docker estiver disponível
+
+1. Criar uma pasta temporária nova, fora do projeto, sem `.env` ou vínculo remoto.
+2. Com a CLI 3.5.0, conferir `init --help`, `start --help` e `migration up --help`.
+3. Executar `supabase init --workdir <pasta-descartavel>`. Revisar o config.jsonc
+   gerado: identidade local exclusiva, PostgreSQL 17, integrações externas
+   desabilitadas e nenhuma credencial de produção. Não usar `init --force` aqui.
+4. Iniciar `supabase start --workdir <pasta-descartavel>` **sem a candidata ainda**;
+   confirmar host loopback/container, identidade, versão e credenciais locais.
+5. Copiar somente a candidata para `supabase/migrations` dessa pasta temporária;
+   executar `supabase migration up --workdir <pasta-descartavel>`, sem `--remote`.
+6. Comparar definições completas, owners/ACLs, defaults, constraints/índices,
+   funções, triggers, policies, buckets e Realtime com a captura revisada.
+7. Executar usuários sintéticos e os cenários de domínio, RLS e Storage previstos
+   na seção 21 do relatório; aplicar migration incremental de teste apenas local.
+
+Esses passos ainda **não foram executados**. Não mascarar falhas com
+IF NOT EXISTS nem corrigir contratos silenciosamente. As extensões pgcrypto e
+uuid-ossp usam IF NOT EXISTS porque podem ser provisionadas pela plataforma;
+suas versões/schema precisam ser conferidos. Não recriar internos Auth/Storage,
+roles Supabase, Vault ou outras extensões provisionadas como tabelas da aplicação.
+
+## Seeds e configurações externas
+
+Não existe seed novo nesta etapa. Regras XP e catálogos locais são fontes a
+comparar, não prova dos registros atuais de produção. Qualquer leitura remota
+de catálogos exige aprovação de tabela, colunas e filtro; a lista proposta está
+no relatório. Nunca exportar usuários, assinaturas, ledger ou payloads.
+Definições dos buckets são configuração estrutural, não cópia dos arquivos.
+
+Auth redirects, OAuth, secrets das Edge Functions, configurações Cakto/Stripe,
+webhooks externos e arquivos do Storage não são restaurados pela baseline.
+Nenhuma função externa deve ser publicada ou acionada no ambiente descartável.
+
+## Evolução e adoção futura
+
+Novas migrations devem usar o identificador único gerado pela CLI e ser testadas
+na stack descartável. Após equivalência e testes, mover históricos preservando
+hashes e atualizar consumidores de caminhos; somente então promover a candidata.
+Não executar `db push`, `db pull`, repair ou baseline em produção nesta etapa.
+
+Adoção em produção exige aprovação específica: repetir captura para detectar
+drift, backup completo com restauração demonstrada, equivalência confirmada e
+registro do ponto inicial pelo mecanismo oficial **sem reaplicar o SQL**.
+Verificar depois o histórico e impedir replay. Falhas de registro exigem um plano
+de recuperação previamente revisado; não remover entradas/objetos automaticamente.
+
+Resultados e pendências: [auditoria existente, seção 21](../docs/auditoria-supabase.md).
+Ferramentas: https://supabase.com/docs/guides/local-development/cli/getting-started
