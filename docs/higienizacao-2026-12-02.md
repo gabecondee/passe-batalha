@@ -693,3 +693,70 @@ Todos os nomes da lista abaixo são relativos a `src/assets/`.
   ficaram fora da validação.
 - Commits de implementação: `e95b0e7` (resíduos e PWA) e `e8e6ece`
   (duplicações, originais e referências). Documentação em commit separado.
+
+## Etapa 2 — Dependências npm — 03/12/2026
+
+Referência `752e8ad`, branch `codex/higienizacao-estrutural`. O README, as
+regras do projeto e o fluxo de publicação estática confirmam npm. Já havia um
+único lockfile, `package-lock.json`. O commit `c0829c1` removeu os dois
+lockfiles Bun anteriormente. Não foi identificado pipeline Bun no repositório.
+
+| Indicador | Antes | Depois |
+| --- | ---: | ---: |
+| `dependencies` | 30 | 29 |
+| `devDependencies` | 22 | 22 |
+| `optionalDependencies` e `peerDependencies` na raiz | 0 / 0 | 0 / 0 |
+| Entradas no lockfile, sem a raiz | 834 | 830 |
+| Instâncias instaladas no Windows, incluindo transitivas | 754 | 750 |
+| Instâncias opcionais instaladas | 6 | 6 |
+| Lockfiles | 1 | 1 |
+| `node_modules` limpo, em bytes e sem cache Vite | 286.209.311 | 285.905.325 |
+| JavaScript e CSS de produção, em bytes | 1.981.664 | 1.981.664 |
+| Saída total de produção, em bytes | 13.330.103 | 13.330.103 |
+| Ocorrências no `npm audit` | 29 | 28 |
+| Build e TypeScript | aprovados | aprovados |
+| Vitest | 147 testes | 147 testes |
+| ESLint, erros / avisos | 2 / 11 | 2 / 11 |
+
+O tamanho da instalação de trabalho na abertura era 327.773.899 bytes, com
+resíduos de execuções anteriores. A comparação usa instalações limpas separadas.
+
+- **`4599008`** removeu `@tailwindcss/typography@0.5.16`, sem registro no
+  Tailwind e sem classes `prose` ou consumidor local. O npm retirou a instância
+  exclusiva de `postcss-selector-parser@6.0.10`, `lodash.castarray` e
+  `lodash.isplainobject`. As versões e integridades dos pacotes retidos coincidem.
+- **`37c8338`** moveu `tailwindcss-animate@1.0.7` para `devDependencies`.
+  O plugin continua em `tailwind.config.ts` e disponível no build via `npm ci`.
+  O deploy estático recebe a saída compilada. O build requer as dependências
+  de desenvolvimento instaladas.
+- Radix UI permanece pelos consumidores da aplicação, inclusive `scroll-area`
+  via calendário. `next-themes` atende ao Sonner, `dotenv` aos scripts
+  operacionais e `lovable-tagger` ao Vite no modo de desenvolvimento.
+  `@hookform/resolvers`, `zod` e os wrappers retirados na limpeza anterior
+  já estavam ausentes. Nenhum componente precisou ser removido neste lote.
+- O inventário local ignorado `.hygiene-recovery.local/deps-stage2-inventory.json`
+  relaciona as 52 dependências diretas iniciais, versões, categorias, referências,
+  peers, versões paralelas e hashes dos builds. A árvore final tem 34 nomes com
+  versões paralelas, como esbuild e glob, exigidas por ferramentas diferentes.
+
+### Validações e pendências
+
+`npm ci` passou para a referência e os dois lotes em cópias isoladas, com
+Node 24.21.0 e npm 11.19.0, usando valores fictícios para o frontend. Os
+binários opcionais instalados permitiram os builds e testes com a política
+padrão de scripts de instalação do npm. Os três builds de produção coincidiram
+arquivo por arquivo por SHA-256. O build em modo development também passou.
+`npm ls --all` não apontou dependências inválidas, ausentes ou extraneous.
+TypeScript e Vitest passaram nos três estados. O lint manteve os diagnósticos
+anteriores nas Edge Functions e os avisos de Fast Refresh. Por isso,
+`npm run validate` encerra no ESLint. Não houve alterações a SQL, Edge Functions,
+scripts ou frontend, nem validação visual ou de fluxos autenticados nesta etapa.
+
+A remoção eliminou um apontamento moderado atribuído ao plugin. A árvore final
+tem 2 críticas, 8 altas, 17 moderadas e 1 baixa. As críticas estão na cadeia
+de testes Vitest e tinypool. O audit restrito a produção mostrou uma alta
+em react-router e uma moderada em react-router-dom, sem críticas. O npm
+também sinalizou depreciações em transitivos, entre eles glob e pacotes da
+cadeia jsdom. Atualizações direcionadas, incluindo a mudança major indicada
+pelo npm para Vitest, ficam para a etapa de dívida técnica, com validação
+separada. Nenhuma atualização de versão foi aplicada aqui.
