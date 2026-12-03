@@ -95,7 +95,8 @@ Comandos:
 ```powershell
 npm.cmd test
 npm.cmd run build
-node scripts/diagnostics/test-xp-ledger.mjs .tmp/xp-tools/node_modules/@electric-sql/pglite/dist/index.js
+$private = if ($env:PASSE_BATALHA_PRIVATE_DIR) { $env:PASSE_BATALHA_PRIVATE_DIR } else { Join-Path $env:LOCALAPPDATA 'PasseBatalha' }
+node scripts/diagnostics/test-xp-ledger.mjs (Join-Path $private 'tools/xp-tools/node_modules/@electric-sql/pglite/dist/index.js')
 ```
 
 PGlite é somente uma dependência temporária local de validação; não entra no bundle nem nas dependências da aplicação.

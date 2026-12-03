@@ -1,9 +1,10 @@
 // Read-only production image backup. Never writes to Supabase or saves credentials.
 import { config } from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
+import { privateDirectory } from '../private-paths.mjs';
 
 const envFile = process.argv[2];
 if (!envFile) throw new Error('Pass the private migration environment file');
@@ -12,7 +13,10 @@ const base = loaded.parsed?.SUPABASE_URL;
 const key = loaded.parsed?.SUPABASE_SERVICE_ROLE_KEY;
 if (loaded.error || !base || !key) throw new Error('Incomplete private migration configuration');
 if (new URL(base).hostname !== 'rxkppgpujtxluqyygbvk.supabase.co') throw new Error('Unexpected production project');
-const folder = resolve('.storage-image-optimization', `production-backup-${new Date().toISOString().replace(/[:.]/g, '-')}`);
+if (!(await stat(privateDirectory).catch(() => null))?.isDirectory()) {
+  throw new Error('Prepare a private directory and set PASSE_BATALHA_PRIVATE_DIR');
+}
+const folder = resolve(privateDirectory, 'storage', `production-backup-${new Date().toISOString().replace(/[:.]/g, '-')}`);
 await mkdir(resolve(folder, 'objects'), { recursive: true });
 const client = createClient(base, key, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: (url, options) => fetch(url, { ...options, redirect: 'error' }) } });
 const manifest = { project: base, createdAt: new Date().toISOString(), complete: false, tables: {}, objects: [] };

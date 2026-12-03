@@ -74,8 +74,10 @@ As otimizações reduzem transferências futuras e não descontam o consumo pass
 ## Repetir a conferência de imagens
 
 ```powershell
-node scripts/diagnostics/audit-storage-egress.mjs .env.storage-production
-node scripts/diagnostics/audit-storage-egress.mjs .env.storage-production --sample-get
+$private = if ($env:PASSE_BATALHA_PRIVATE_DIR) { $env:PASSE_BATALHA_PRIVATE_DIR } else { Join-Path $env:LOCALAPPDATA 'PasseBatalha' }
+$storageEnv = Join-Path $private 'secrets/.env.storage-production'
+node scripts/diagnostics/audit-storage-egress.mjs $storageEnv
+node scripts/diagnostics/audit-storage-egress.mjs $storageEnv --sample-get
 ```
 
 A rotina padrão consulta referências e HEAD. A opção adicional confere os

@@ -222,7 +222,13 @@ def main():
     if args.source_backup:
         api.use_backup(args.source_backup)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    path = args.report or Path(__file__).resolve().parents[2] / ".storage-image-optimization" / (timestamp + ".json")
+    path = args.report
+    if path is None:
+        local_data = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local/share")
+        private_directory = Path(os.environ.get("PASSE_BATALHA_PRIVATE_DIR") or local_data / "PasseBatalha")
+        if not private_directory.is_dir():
+            parser.error("Prepare a private directory and set PASSE_BATALHA_PRIVATE_DIR, or pass --report.")
+        path = private_directory / "storage" / (timestamp + ".json")
     if path.exists():
         parser.error("Report already exists; use a new report path to preserve recovery history")
     report = {"project": api.base, "apply": args.apply, "user_id": args.user_id, "entries": [], "errors": []}

@@ -1,4 +1,5 @@
 """Run with Python + Pillow to regenerate WebP assets from preserved originals."""
+import argparse
 import hashlib
 import json
 import re
@@ -6,6 +7,10 @@ from io import BytesIO
 from pathlib import Path
 
 from PIL import Image, ImageOps
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--report", type=Path, help="Optional output path for the JSON report")
+args = parser.parse_args()
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "src/assets"
@@ -83,8 +88,7 @@ for path in paths:
     (target / name).write_bytes(data)
     manifest["/" + path.relative_to(PUBLIC).as_posix()] = "/images/optimized/" + name
 (ROOT / "src/lib/localImageManifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-report_dir = ROOT / ".tmp"
-report_dir.mkdir(exist_ok=True)
-(report_dir / "image-optimization-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+if args.report is not None:
+    args.report.write_text(json.dumps(report, indent=2), encoding="utf-8")
 before, after = sum(r["before"] for r in report), sum(r["after"] for r in report)
 print(f"{len(report)} images: {before:,} -> {after:,} bytes ({100 * (1 - after / before):.1f}% smaller)")

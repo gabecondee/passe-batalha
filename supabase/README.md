@@ -36,8 +36,8 @@ O manifesto registra hash e verificações estáticas, não equivalência execut
 
 Não executar os SQLs históricos em lote. A separação estrutural foi autorizada
 independentemente da validação; as 14 migrations ativas permanecem intactas.
-Cópias brutas e metadados privados ficam em
-`.hygiene-recovery.local/`, ignorada pelo Git, fora deste diretório operacional.
+Cópias brutas e metadados privados ficam em `recovery/` no diretório privado
+externo indicado no [README do projeto](../README.md).
 
 ## Ferramentas
 

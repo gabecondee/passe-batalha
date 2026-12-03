@@ -1,14 +1,15 @@
 // Local integration check: real WebP encoder; simulated OpenAI and Storage.
 // Prepare with npm pack @imagemagick/magick-wasm@0.0.44 --ignore-scripts,
-// then extract into .storage-image-optimization/magick (or set MAGICK_PACKAGE_DIR).
+// then extract into storage/magick under the private directory (or set MAGICK_PACKAGE_DIR).
 import assert from 'node:assert/strict';
 import { readFile, writeFile, mkdtemp, rm, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
+import { privateDirectory } from '../private-paths.mjs';
 
-const packageDir = resolve(process.env.MAGICK_PACKAGE_DIR || '.storage-image-optimization/magick/package');
+const packageDir = resolve(process.env.MAGICK_PACKAGE_DIR || resolve(privateDirectory, 'storage/magick/package'));
 const moduleUrl = pathToFileURL(resolve(packageDir, 'dist/index.js')).href;
 const wasmUrl = pathToFileURL(resolve(packageDir, 'dist/x86/magick.wasm')).href;
 let handler;

@@ -847,3 +847,33 @@ privados e Git. Sem validação externa de hosting, deploy ou fluxos autenticado
 
 Commit operacional `c82d0cf`. README, AGENTS, exemplo de ambiente e registro
 da etapa em commit separado. Alterações locais preexistentes foram preservadas.
+
+## Reorganização física da raiz — 03/12/2026
+
+Seis configurações passaram para `config/`: ESLint, PostCSS, Tailwind, Vitest
+e os projetos TypeScript de app e ferramentas. Os comandos npm preservam
+a interface anterior. O TypeScript dos editores, o Vite e o shadcn/ui mantêm
+seus pontos de entrada na raiz. O PWA de desenvolvimento agora escreve em
+`node_modules/.cache/passe-batalha-pwa/`, verificado pelo service worker
+servido em loopback.
+
+A pasta externa `%LOCALAPPDATA%\PasseBatalha` recebeu os antigos diretórios
+privados em `recovery/` e `storage/`, PGlite em `tools/xp-tools/` e a
+configuração administrativa em `secrets/.env.storage-production`. A ACL do
+destino restringe o acesso à conta do usuário e a SYSTEM. Foram verificados
+1.921 arquivos por tamanho e SHA-256 antes da retirada das cópias da raiz.
+O manifesto `transfer-sha256.json` fica no destino privado. Os caminhos
+internos dos backups foram preservados. As referências a caminhos privados
+nas seções anteriores descrevem o estado histórico.
+
+`vercel.json` permanece porque tem reescrita SPA e cabeçalhos de cache e
+popups próprios da Vercel. A inspeção de arquivos, histórico e metadados Git
+identificou Hostinger como fluxo documentado, com `public/.htaccess`, e não
+confirmou a desativação de publicações alternativas fora do repositório.
+
+Build e TypeScript passaram, Vitest aprovou 147 testes e o ESLint manteve
+2 erros e 11 avisos da referência. Os 60 arquivos do build coincidiram por
+SHA-256 com valores fictícios. Também passaram o teste de avatar simulado,
+22 testes do otimizador de Storage, a regeneração isolada com relatório
+explícito e 50 verificações PostgreSQL usando o PGlite no destino externo.
+Nenhum procedimento administrativo remoto foi executado.

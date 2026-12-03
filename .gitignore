@@ -28,7 +28,7 @@ dist-ssr
 .env.*
 !.env.example
 
-# Private recovery snapshots and Storage manifests.
+# Legacy local paths. Active recovery and Storage data live outside the checkout.
 /.hygiene-recovery.local/
 /.storage-image-optimization/
 __pycache__/
@@ -39,5 +39,5 @@ __pycache__/
 # Local Supabase project-link metadata (keep local copies).
 /supabase/.temp/
 
-# Disposable workspace output and isolated local tooling.
+# Legacy scratch path for older local commands; use the system temporary directory.
 /.tmp/

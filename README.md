@@ -123,26 +123,29 @@ uma dependência declarada do projeto. O teste `google-calendar/index_test.ts`
 exige Deno e não é executado pelo Vitest. Outros scripts de teste podem exigir
 Python/Pillow ou ImageMagick; não presumir que `npm test` os inclui.
 
-`dist/` é gerado pelo build de publicação e `dev-dist/` pelo PWA em
-desenvolvimento. Remova essas saídas após a validação ou quando forem substituídas
-por um novo build. O preview e a publicação usam uma saída gerada previamente.
+`dist/` é gerado pelo build de publicação. O PWA de desenvolvimento usa
+`node_modules/.cache/passe-batalha-pwa/`. O preview e a publicação usam uma
+saída de produção gerada previamente.
 
 ### Organização da raiz
 
 | Local | Finalidade |
 | --- | --- |
 | `index.html`, `package.json`, `package-lock.json` | Entrada Vite, comandos e instalação reproduzível |
-| `vite.config.ts`, `vitest.config.ts`, `tsconfig*.json`, `eslint.config.js` | Descoberta padrão de build, testes, tipos e lint |
-| `tailwind.config.ts`, `postcss.config.js`, `components.json` | Pipeline CSS e configuração do shadcn/ui |
+| `vite.config.ts`, `tsconfig.json`, `components.json` | Descoberta do Vite, projeto TypeScript dos editores e marcador do shadcn/ui |
+| `config/` | ESLint, PostCSS, Tailwind, Vitest e projetos TypeScript da aplicação e ferramentas |
 | `vercel.json`, `public/.htaccess` | Regras de hospedagem por plataforma |
 | `src/`, `public/`, `supabase/`, `scripts/`, `docs/` | Código, recursos públicos, banco, executores e documentação |
 
-`.tmp/` recebe saídas regeneráveis, como o relatório do otimizador local de
-imagens, e ferramentas isoladas, como PGlite. Diagnósticos devem remover seus
-arquivos temporários após a execução. `.hygiene-recovery.local/` guarda
-snapshots e evidências restritos. `.storage-image-optimization/` guarda
-backups, manifestos e evidências dos procedimentos de Storage. Esses
-diretórios e os arquivos de ambiente locais são ignorados pelo Git.
+No Windows, o diretório privado externo padrão é
+`%LOCALAPPDATA%\PasseBatalha`; em outros sistemas é
+`~/.local/share/PasseBatalha`. Use `PASSE_BATALHA_PRIVATE_DIR` para informar
+outro diretório privado preparado com acesso restrito. `recovery/` guarda
+snapshots e evidências; `storage/` guarda material de restauração do Storage;
+`tools/` guarda ferramentas isoladas. A configuração administrativa fica em
+`secrets/.env.storage-production` e é fornecida por caminho explícito aos scripts.
+Diagnósticos limpam os próprios temporários. O otimizador local só grava
+um relatório JSON quando recebe `--report` com um caminho explícito.
 
 ## Integrações e deploy
 

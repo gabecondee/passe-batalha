@@ -5,12 +5,13 @@
   dumps brutos, backups, caches, node_modules ou saídas de build.
 - Raiz: somente pontos de entrada, documentação principal e configurações exigidas
   pelas ferramentas. Não abandonar testes, patches ou arquivos experimentais nela.
-- Manter configurações na localização convencional da ferramenta. Só introduzir
-  config/ quando houver ganho operacional sem flags extras nos fluxos existentes.
-- dist/ e dev-dist/ são saídas descartáveis. Usar o temporário do sistema
-  para testes isolados e .tmp/ para ferramentas locais ou saídas regeneráveis.
-  Guardar evidências e snapshots em .hygiene-recovery.local/ e material de
-  restauração do Storage em .storage-image-optimization/, ambos privados.
+- Usar config/ para configurações secundárias. Manter os pontos de descoberta
+  do editor, Vite, shadcn/ui e hospedagem na raiz.
+- dist/ é a saída descartável de publicação. O PWA de desenvolvimento usa
+  node_modules/.cache/passe-batalha-pwa/. Usar o temporário do sistema
+  para testes isolados e limpar ao encerrar. Guardar recuperação, credenciais
+  administrativas e ferramentas privadas em diretório externo com acesso
+  restrito, indicado por PASSE_BATALHA_PRIVATE_DIR ou pelo padrão do README.
 - src/pages define telas; rotas são explícitas em src/App.tsx. Reutilizar os
   componentes atuais em src/components antes de criar novos. Não reconstruir a
   arquitetura nem alterar regras/visual como efeito colateral de manutenção.
