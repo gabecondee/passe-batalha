@@ -14,6 +14,7 @@ export default defineConfig(({ mode }) => {
   return ({
   // Keep small WebP icons out of the initial JavaScript so lazy loading works.
   build: { assetsInlineLimit: 0 },
+  css: { postcss: path.resolve(__dirname, "config") },
   server: {
     host: "::",
     port: 8080,
@@ -82,7 +83,8 @@ export default defineConfig(({ mode }) => {
         ]
       },
       devOptions: {
-        enabled: true
+        enabled: true,
+        resolveTempFolder: () => path.resolve(__dirname, "node_modules/.cache/passe-batalha-pwa")
       }
     })
   ].filter(Boolean),
