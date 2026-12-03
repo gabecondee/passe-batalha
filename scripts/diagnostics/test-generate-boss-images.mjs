@@ -1,6 +1,7 @@
 // Contract check with simulated providers; never calls paid APIs.
 import assert from 'node:assert/strict';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdtemp, rm, rmdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
@@ -42,10 +43,15 @@ globalThis.fetch = async (url, options) => {
   assert.equal(body.response_format, undefined);
   return Response.json({ data: [{ b64_json: 'dGVzdA==' }] }, { status: imageStatus });
 };
-await mkdir('.storage-image-optimization', { recursive: true });
-const compiled = resolve('.storage-image-optimization/generate-boss-test.mjs');
-await writeFile(compiled, ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText);
-await import(pathToFileURL(compiled).href);
+const scratch = await mkdtemp(resolve(tmpdir(), 'passe-batalha-boss-'));
+const compiled = resolve(scratch, 'generate-boss-test.mjs');
+try {
+  await writeFile(compiled, ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText);
+  await import(pathToFileURL(compiled).href);
+} finally {
+  await rm(compiled, { force: true });
+  await rmdir(scratch);
+}
 const request = () => new Request('https://test.invalid', { method: 'POST', body: JSON.stringify({ problem: 'Test', attributeArea: 'Mental', timeScore: 1, frequencyScore: 1, impactScore: 1, attemptsScore: 1 }) });
 const result = await handler(request());
 assert.equal(result.status, 200);

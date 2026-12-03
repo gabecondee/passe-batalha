@@ -28,15 +28,16 @@ dist-ssr
 .env.*
 !.env.example
 
-# Administrative image migration reports contain original profile image URLs.
-.storage-image-optimization/
+# Private recovery snapshots and Storage manifests.
+/.hygiene-recovery.local/
+/.storage-image-optimization/
 __pycache__/
 
-# Generated development PWA files (keep local copies).
+# Generated development PWA files.
 /dev-dist/
 
 # Local Supabase project-link metadata (keep local copies).
 /supabase/.temp/
 
-# Private incident fixtures and isolated local tools.
+# Disposable workspace output and isolated local tooling.
 /.tmp/

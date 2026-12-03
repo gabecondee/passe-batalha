@@ -13,8 +13,7 @@ migration = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(migration)
 BASE = "https://project.supabase.co"
 OLD = BASE + "/storage/v1/object/public/avatars/user/old.png"
-TEMP_ROOT = Path(__file__).resolve().parents[2] / ".storage-image-optimization/tests"
-TEMP_ROOT.mkdir(parents=True, exist_ok=True)
+TEMP_ROOT = Path(tempfile.gettempdir()).resolve()
 
 
 def temporary_directory():

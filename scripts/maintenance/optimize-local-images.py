@@ -83,7 +83,8 @@ for path in paths:
     (target / name).write_bytes(data)
     manifest["/" + path.relative_to(PUBLIC).as_posix()] = "/images/optimized/" + name
 (ROOT / "src/lib/localImageManifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-(ROOT / "tmp").mkdir(exist_ok=True)
-(ROOT / "tmp/image-optimization-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+report_dir = ROOT / ".tmp"
+report_dir.mkdir(exist_ok=True)
+(report_dir / "image-optimization-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 before, after = sum(r["before"] for r in report), sum(r["after"] for r in report)
 print(f"{len(report)} images: {before:,} -> {after:,} bytes ({100 * (1 - after / before):.1f}% smaller)")

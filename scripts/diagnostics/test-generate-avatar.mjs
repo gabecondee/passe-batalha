@@ -2,7 +2,8 @@
 // Prepare with npm pack @imagemagick/magick-wasm@0.0.44 --ignore-scripts,
 // then extract into .storage-image-optimization/magick (or set MAGICK_PACKAGE_DIR).
 import assert from 'node:assert/strict';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdtemp, rm, rmdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
@@ -51,10 +52,17 @@ assert.deepEqual(parsed.parseDiagnostics.map(diagnostic => ts.flattenDiagnosticM
 source = source.replace(/import\s*\{\s*createClient\s*\}\s*from\s*'https:[^']+'/, 'const createClient = () => globalThis.__avatarTestClient;')
   .replace("'npm:@imagemagick/magick-wasm@0.0.44'", JSON.stringify(moduleUrl))
   .replace("import.meta.resolve('npm:@imagemagick/magick-wasm@0.0.44/magick.wasm')", JSON.stringify(wasmUrl));
-await mkdir('.storage-image-optimization', { recursive: true });
-const compiledPath = resolve('.storage-image-optimization/generate-avatar-test.mjs');
-await writeFile(compiledPath, ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText);
-const { optimizeGeneratedAvatar } = await import(pathToFileURL(compiledPath).href);
+const scratch = await mkdtemp(resolve(tmpdir(), 'passe-batalha-avatar-'));
+const compiledPath = resolve(scratch, 'generate-avatar-test.mjs');
+const { optimizeGeneratedAvatar } = await (async () => {
+  try {
+    await writeFile(compiledPath, ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText);
+    return await import(pathToFileURL(compiledPath).href);
+  } finally {
+    await rm(compiledPath, { force: true });
+    await rmdir(scratch);
+  }
+})();
 const { ImageMagick } = await import(moduleUrl);
 const output = await optimizeGeneratedAvatar(new Blob([fixture]));
 assert.equal(output.type, 'image/webp');
