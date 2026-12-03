@@ -43,7 +43,7 @@ export default function Training() {
     return age >= 0 ? age : null;
   }, [user.birthDate]);
   
-  const { plan, exercises, dayMuscles, isLoading, savePlan, deletePlan } = useTraining();
+  const { plan, exercises, dayMuscles, savePlan, deletePlan } = useTraining();
 
   const handleSave = async (p: TrainingPlan) => {
     await savePlan(p);

@@ -17,7 +17,6 @@ export default function Shop() {
     redeemedItemIds,
     redemptionsMap,
     redeemItem,
-    isLoading,
   } = useShop();
 
   const [confirmItem, setConfirmItem] = useState<ShopItem | null>(null);

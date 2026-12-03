@@ -20,14 +20,6 @@ const CLASS_LABELS: Record<string, string> = {
   rogue: 'Ladino', paladin: 'Paladino',
 };
 
-const AREA_BADGES: Record<string, { icon: string; color: string }> = {
-  'Espiritual': { icon: '✨', color: 'bg-amber-500/10 text-amber-400 border-amber-400/30' },
-  'Mental': { icon: '🧠', color: 'bg-purple-500/10 text-purple-400 border-purple-400/30' },
-  'Profissional': { icon: '💼', color: 'bg-green-500/10 text-green-400 border-green-400/30' },
-  'Físico': { icon: '💪', color: 'bg-blue-500/10 text-blue-400 border-blue-400/30' },
-  'Financeiro': { icon: '💰', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-400/30' },
-};
-
 export default function Bosses() {
   const { user } = useGame();
   const { bosses, battles, getBattle, deleteBoss } = useBoss();
@@ -190,7 +182,6 @@ export default function Bosses() {
               };
               const starsCount = difficultyStars[boss.difficulty] ?? 1;
               const badge = difficultyBadgeColors[boss.difficulty] ?? difficultyBadgeColors.common;
-              const areaBadge = AREA_BADGES[boss.attributeArea] || AREA_BADGES['Mental'];
 
               return (
                 <button

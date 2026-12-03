@@ -57,7 +57,7 @@ export default function TrainingDay() {
   const [addOpen, setAddOpen] = useState(false);
   const [started, setStarted] = useState(false);
   const [completedToday, setCompletedToday] = useState(false);
-  const [completedWorkoutDetails, setCompletedWorkoutDetails] = useState<WorkoutLogDetails | null>(null);
+  const [, setCompletedWorkoutDetails] = useState<WorkoutLogDetails | null>(null);
   const [historyLogs, setHistoryLogs] = useState<WorkoutHistoryLog[]>([]);
   const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
   const [historyExpanded, setHistoryExpanded] = useState(false);

@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 
 export const authService = {
-  signUp: async ({ email, password }: any) => {
+  signUp: async ({ email, password }: { email: string; password: string }) => {
     return await supabase.auth.signUp({ 
       email, 
       password,
@@ -13,7 +13,7 @@ export const authService = {
       }
     });
   },
-  signIn: async ({ email, password }: any) => {
+  signIn: async ({ email, password }: { email: string; password: string }) => {
     return await supabase.auth.signInWithPassword({ email, password });
   },
   signOut: async () => {

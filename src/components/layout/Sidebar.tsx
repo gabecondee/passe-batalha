@@ -24,7 +24,7 @@ const navItems = [
 ];
 
 export function Sidebar() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [, setIsOpen] = useState(false);
   const location = useLocation();
 
   return (

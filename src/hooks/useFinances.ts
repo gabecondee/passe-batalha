@@ -3,8 +3,14 @@ import { Transaction, FinanceSummary } from '@/types/finance';
 import { toast } from '@/hooks/use-toast';
 import { emit, useBusEvent } from '@/lib/eventBus';
 import { supabase } from '@/integrations/supabase/client';
+import type { TablesUpdate } from '@/integrations/supabase/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { formatFinanceDate, parseFinanceDate } from '@/lib/financeDates';
+
+function transactionType(value: string): Transaction['type'] {
+  if (value === 'income' || value === 'expense' || value === 'investment') return value;
+  throw new Error('Tipo de transação inválido.');
+}
 
 export function useFinances() {
   const { user } = useAuth();
@@ -103,7 +109,7 @@ export function useFinances() {
       description: insertedData.description,
       category: insertedData.category,
       subcategory: insertedData.category,
-      type: insertedData.type as any,
+      type: transactionType(insertedData.type),
       date: parseFinanceDate(insertedData.date),
       amount: Number(insertedData.amount)
     };
@@ -156,7 +162,7 @@ export function useFinances() {
   const updateTransaction = useCallback(async (id: string, updates: Partial<Transaction>) => {
     if (!user) return;
     
-    const payload: any = {};
+    const payload: TablesUpdate<'transactions'> = {};
     if (updates.description !== undefined) payload.description = updates.description;
     if (updates.category !== undefined) payload.category = updates.category;
     if (updates.type !== undefined) payload.type = updates.type;

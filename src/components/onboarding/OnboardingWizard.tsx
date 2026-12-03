@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronRight, Upload, RefreshCw, Check, Loader2, Camera, Plus, Dumbbell, Brain, Sparkle, Briefcase, DollarSign, ArrowLeft, Mail, Lock, Download, AlertCircle } from 'lucide-react';
+import { motion, AnimatePresence, type Variants } from 'framer-motion';
+import { ChevronRight, Upload, RefreshCw, Loader2, Camera, Plus, ArrowLeft, Mail, Lock, Download, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
@@ -11,11 +11,19 @@ import { authService } from '@/services/auth';
 import { edgeFunctionErrorMessage } from '@/lib/edgeFunctionError';
 import { useAuth } from '@/contexts/AuthContext';
 import { StepIndicator } from './StepIndicator';
-import hakimImage from '@/assets/hakim-mascot.webp';
-import hakimV2 from '@/assets/hakim-mascot-v2.webp';
 import hakim2 from '@/assets/hakim2.webp';
 
 import logoSrc from '@/assets/logo.png';
+
+interface InstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<unknown>;
+}
+
+function isInstallPrompt(event: Event): event is InstallPromptEvent {
+  return 'prompt' in event && typeof event.prompt === 'function'
+    && 'userChoice' in event && event.userChoice instanceof Promise;
+}
 import { SkillsRadar } from '@/components/dashboard/SkillsRadar';
 import { Star } from 'lucide-react';
 import curandeiroImg from '@/assets/class-curandeiro.webp';
@@ -85,10 +93,11 @@ export function OnboardingWizard({ onComplete, initialAuthView = 'intro' }: Onbo
   });
   const [skillIdx, setSkillIdx] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<InstallPromptEvent | null>(null);
 
   useEffect(() => {
     const handler = (e: Event) => {
+      if (!isInstallPrompt(e)) return;
       e.preventDefault();
       setDeferredPrompt(e);
     };
@@ -99,8 +108,8 @@ export function OnboardingWizard({ onComplete, initialAuthView = 'intro' }: Onbo
   const handleInstallClick = async () => {
     if (!deferredPrompt) return;
     deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') {
+    const choice = await deferredPrompt.userChoice;
+    if (typeof choice === 'object' && choice !== null && 'outcome' in choice && choice.outcome === 'accepted') {
       setDeferredPrompt(null);
     }
   };
@@ -137,8 +146,8 @@ export function OnboardingWizard({ onComplete, initialAuthView = 'intro' }: Onbo
         throw new Error(data?.error || 'Falha inesperada ao gerar avatar');
       }
 
-    } catch (e: any) {
-      toast.error('Erro ao gerar avatar: ' + (e?.message || e));
+    } catch (e: unknown) {
+      toast.error('Erro ao gerar avatar: ' + (e instanceof Error ? e.message : String(e)));
     } finally {
       setGenerating(false);
     }
@@ -493,7 +502,7 @@ export function OnboardingWizard({ onComplete, initialAuthView = 'intro' }: Onbo
                             if (deferredPrompt) {
                               handleInstallClick();
                             } else {
-                              const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+                              const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !('MSStream' in window && window.MSStream);
                               if (isIos) {
                                 toast('Para instalar no iPhone: toque no ícone de Compartilhar ↗ no Safari e selecione "Adicionar à Tela de Início".', { duration: 6000 });
                               } else {
@@ -1027,98 +1036,6 @@ export function OnboardingWizard({ onComplete, initialAuthView = 'intro' }: Onbo
   );
 }
 
-function RunicCircle() {
-  return (
-    <motion.div
-      initial={{ opacity: 0, rotate: -20 }}
-      animate={{ opacity: 1, rotate: 0 }}
-      transition={{ duration: 1.4, ease: 'easeOut' }}
-      className="absolute inset-0 flex items-center justify-center pointer-events-none"
-      style={{ width: 320, height: 320, left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}
-    >
-      <motion.svg
-        viewBox="0 0 320 320"
-        width="320"
-        height="320"
-        className="opacity-50"
-        animate={{ rotate: 360 }}
-        transition={{ duration: 120, repeat: Infinity, ease: 'linear' }}
-      >
-        <defs>
-          <radialGradient id="runeGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(96,165,250,0.25)" />
-            <stop offset="70%" stopColor="rgba(59,130,246,0.05)" />
-            <stop offset="100%" stopColor="rgba(2,6,23,0)" />
-          </radialGradient>
-        </defs>
-        <circle cx="160" cy="160" r="150" fill="url(#runeGlow)" />
-        <circle cx="160" cy="160" r="120" fill="none" stroke="rgba(96,165,250,0.45)" strokeWidth="1" strokeDasharray="2 6" />
-        <circle cx="160" cy="160" r="100" fill="none" stroke="rgba(96,165,250,0.30)" strokeWidth="1" />
-        <circle cx="160" cy="160" r="138" fill="none" stroke="rgba(96,165,250,0.18)" strokeWidth="1" />
-        {Array.from({ length: 16 }).map((_, i) => {
-          const a = (i / 16) * Math.PI * 2;
-          const x = 160 + Math.cos(a) * 110;
-          const y = 160 + Math.sin(a) * 110;
-          return (
-            <text
-              key={i}
-              x={x}
-              y={y}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fill="rgba(147,197,253,0.55)"
-              fontSize="11"
-              fontFamily="serif"
-              transform={`rotate(${(a * 180) / Math.PI + 90} ${x} ${y})`}
-            >
-              {['ᚠ','ᚢ','ᚦ','ᚨ','ᚱ','ᚲ','ᚷ','ᚹ','ᚺ','ᚾ','ᛁ','ᛃ','ᛇ','ᛈ','ᛉ','ᛊ'][i]}
-            </text>
-          );
-        })}
-      </motion.svg>
-    </motion.div>
-  );
-}
-
-function HakimV2({ size = 'lg' }: { size?: 'md' | 'lg' }) {
-  const dim = size === 'lg' ? 'w-72 h-72 sm:w-80 sm:h-80' : 'w-56 h-56 sm:w-64 sm:h-64';
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.85, y: 20 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={{ duration: 0.7, ease: 'easeOut', delay: 0.15 }}
-      className="relative mt-8"
-    >
-      <motion.div
-        className="absolute inset-0 flex items-center justify-center"
-        animate={{ opacity: [0.35, 0.65, 0.35], scale: [0.9, 1.05, 0.9] }}
-        transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-      >
-        <div className="w-3/4 h-3/4 rounded-full bg-blue-500/40 blur-[70px]" />
-      </motion.div>
-      <motion.div
-        className={`relative z-10 ${dim} rounded-full overflow-hidden`}
-        animate={{ y: [0, -8, 0] }}
-        transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
-        style={{
-          background:
-            'radial-gradient(circle at 50% 45%, rgba(30,64,175,0.35), rgba(2,6,23,0) 70%)',
-        }}
-      >
-        <img
-          src={hakimV2}
-          alt="Hakim, mascote guia"
-          className="w-full h-full object-cover"
-          style={{
-            maskImage: 'radial-gradient(circle at 50% 45%, #000 55%, transparent 78%)',
-            WebkitMaskImage: 'radial-gradient(circle at 50% 45%, #000 55%, transparent 78%)',
-          }}
-        />
-      </motion.div>
-    </motion.div>
-  );
-}
-
 function GeneratingPhrase() {
   const phrases = [
     'Analisando traços faciais',
@@ -1129,8 +1046,7 @@ function GeneratingPhrase() {
   useEffect(() => {
     const t = setInterval(() => setIdx((i) => (i + 1) % phrases.length), 1800);
     return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [phrases.length]);
   return (
     <div className="h-12 flex items-center justify-center px-4">
       <AnimatePresence mode="wait">
@@ -1150,79 +1066,6 @@ function GeneratingPhrase() {
   );
 }
 
-
-
-function ChecklistAnimated() {
-  const items = [
-    'Analisando traços faciais',
-    'Aplicando estilo de personagem',
-    'Ajustando detalhes da classe',
-    'Preparando revelação final',
-  ];
-  return (
-    <ul className="w-full space-y-1.5">
-      {items.map((it, i) => (
-        <motion.li key={it}
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: i * 0.6 }}
-          className="flex items-center gap-2 text-xs text-foreground/80">
-          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: i * 0.6 + 0.3 }}
-            className="w-4 h-4 rounded-full bg-primary/30 border border-primary flex items-center justify-center">
-            <Check className="w-2.5 h-2.5 text-primary" />
-          </motion.span>
-          {it}
-        </motion.li>
-      ))}
-    </ul>
-  );
-}
-
-function HakimBubble({ text }: { text: string }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: -10, scale: 0.95 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.4, ease: 'easeOut' }}
-      className="relative max-w-sm mb-8"
-    >
-      <div className="relative bg-card/95 backdrop-blur-md border border-primary/30 rounded-2xl px-5 py-4 shadow-[0_0_30px_hsl(195_100%_50%/0.15)]">
-        <div className="absolute -top-3 left-6 px-3 py-0.5 bg-primary/20 border border-primary/40 rounded-full">
-          <span className="text-xs font-display tracking-wider text-primary">HAKIM</span>
-        </div>
-        <p className="text-sm text-foreground/90 leading-relaxed font-medium">{text}</p>
-      </div>
-      <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-4 h-4 bg-card/95 border-b border-r border-primary/30 rotate-45" />
-    </motion.div>
-  );
-}
-
-function HakimMascot({ small = false }: { small?: boolean }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.8, y: 20 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: 'easeOut', delay: 0.15 }}
-      className="relative"
-    >
-      <motion.div
-        className="absolute inset-0 flex items-center justify-center"
-        animate={{ opacity: [0.4, 0.7, 0.4], scale: [0.9, 1.05, 0.9] }}
-        transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-      >
-        <div className="w-40 h-40 rounded-full bg-primary/30 blur-[60px]" />
-      </motion.div>
-      <motion.img
-        src={hakimImage}
-        alt="Hakim, mascote guia"
-        className={`relative z-10 ${small ? 'w-40' : 'w-56'} h-auto drop-shadow-[0_0_25px_hsl(var(--primary)/0.5)]`}
-        animate={{ y: [0, -8, 0] }}
-        transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
-      />
-    </motion.div>
-  );
-}
-
 const CLASS_LABELS: Record<ClassKey, string> = {
   warrior: 'Guerreiro', mage: 'Mago', healer: 'Curandeiro',
   rogue: 'Ladino', paladin: 'Paladino',
@@ -1234,7 +1077,7 @@ const SKILL_LABELS: Record<string, string> = {
 };
 
 interface SummaryProps {
-  variants: any;
+  variants: Variants;
   name: string;
   chosenClass: ClassKey | null;
   avatar: string | null;
@@ -1385,137 +1228,8 @@ const SKILL_COLORS: Record<string, string> = {
   financial: '#f59e0b',     // amber/orange
 };
 
-const SKILL_ICONS: Record<string, typeof Dumbbell> = {
-  physical: Dumbbell,
-  mental: Brain,
-  spiritual: Sparkle,
-  professional: Briefcase,
-  financial: DollarSign,
-};
-
-function RadarChart({ values }: { values: Record<string, number> }) {
-  const order = ['physical', 'mental', 'spiritual', 'professional', 'financial'];
-  const size = 320;
-  const cx = size / 2;
-  const cy = size / 2 + 6;
-  const radius = 95;
-  const angleFor = (i: number) => (Math.PI * 2 * i) / order.length - Math.PI / 2;
-
-  const [hovered, setHovered] = useState<number | null>(null);
-
-  const point = (i: number, v: number) => {
-    const a = angleFor(i);
-    const r = (v / 100) * radius;
-    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
-  };
-  const axisPoint = (i: number, r = radius) => {
-    const a = angleFor(i);
-    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
-  };
-
-  const polygonPoints = order.map((k, i) => point(i, values[k] ?? 0).join(',')).join(' ');
-  const ringPoints = (frac: number) =>
-    order.map((_, i) => axisPoint(i, radius * frac).join(',')).join(' ');
-
-  // label positions per axis - matches image 5
-  const labelMeta: { anchor: 'start' | 'middle' | 'end'; dy: number; offset: number }[] = [
-    { anchor: 'middle', dy: -14, offset: 32 }, // top - Física
-    { anchor: 'start', dy: -4, offset: 26 },   // top-right - Mental
-    { anchor: 'start', dy: 16, offset: 22 },   // bottom-right - Espiritual
-    { anchor: 'end', dy: 16, offset: 22 },     // bottom-left - Profissional
-    { anchor: 'end', dy: -4, offset: 26 },     // top-left - Financeira
-  ];
-
-  return (
-    <svg viewBox={`0 0 ${size} ${size + 10}`} className="w-full h-auto">
-      {/* concentric pentagons - dashed */}
-      {[0.25, 0.5, 0.75, 1].map((f) => (
-        <polygon key={f} points={ringPoints(f)} fill="none" stroke="rgba(148,163,184,0.25)" strokeWidth={0.8} strokeDasharray="3 3" />
-      ))}
-      {/* axes */}
-      {order.map((_, i) => {
-        const [x, y] = axisPoint(i);
-        return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="rgba(148,163,184,0.18)" strokeWidth={0.8} />;
-      })}
-
-      {/* value polygon - cyan */}
-      <motion.polygon
-        points={polygonPoints}
-        fill="rgba(34,211,238,0.12)"
-        stroke="#22d3ee"
-        strokeWidth={2}
-        initial={{ opacity: 0, scale: 0.5 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.8, delay: 0.4, ease: 'easeOut' }}
-        style={{ transformOrigin: `${cx}px ${cy}px`, filter: 'drop-shadow(0 0 6px rgba(34,211,238,0.6))' }}
-      />
-
-      {/* central pentagon marker */}
-      <polygon points={ringPoints(0.12)} fill="none" stroke="#22d3ee" strokeWidth={1.2} opacity={0.7} />
-
-      {/* axis nodes (icon circles) at the vertex - hoverable */}
-      {order.map((k, i) => {
-        const [x, y] = axisPoint(i);
-        const color = SKILL_COLORS[k];
-        const Icon = SKILL_ICONS[k];
-        return (
-          <g
-            key={k}
-            style={{ cursor: 'pointer' }}
-            onMouseEnter={() => setHovered(i)}
-            onMouseLeave={() => setHovered(null)}
-            onTouchStart={() => setHovered(i)}
-            onTouchEnd={() => setHovered(null)}
-          >
-            <circle cx={x} cy={y} r={18} fill="transparent" />
-            <circle cx={x} cy={y} r={16} fill="#05080f" stroke={color} strokeWidth={1.5} style={{ filter: `drop-shadow(0 0 8px ${color}cc)` }} />
-            <foreignObject x={x - 10} y={y - 10} width={20} height={20} style={{ pointerEvents: 'none' }}>
-              <div style={{ color, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' }}>
-                <Icon size={14} />
-              </div>
-            </foreignObject>
-
-            {/* tooltip */}
-            {hovered === i && (
-              <g pointerEvents="none">
-                <rect x={x - 34} y={y - 42} width={68} height={22} rx={6} fill="#05080f" stroke={color} strokeWidth={1} />
-                <text x={x} y={y - 27} textAnchor="middle" fill={color} fontSize="11" fontFamily="Inter, sans-serif" fontWeight={700}>
-                  {values[k] ?? 0} XP
-                </text>
-              </g>
-            )}
-          </g>
-        );
-      })}
-
-      {/* axis labels (no numbers) */}
-      {order.map((k, i) => {
-        const meta = labelMeta[i];
-        const [x, y] = axisPoint(i, radius + meta.offset);
-        const color = SKILL_COLORS[k];
-        return (
-          <text
-            key={`l-${k}`}
-            x={x}
-            y={y + meta.dy}
-            textAnchor={meta.anchor}
-            fill={color}
-            fontSize="11"
-            fontFamily="Inter, sans-serif"
-            fontWeight={700}
-            letterSpacing="0.8"
-          >
-            {SKILL_LABELS[k].toUpperCase()}
-          </text>
-        );
-      })}
-    </svg>
-  );
-}
-
 
 function ClassCarousel({
-  chosenClass,
   onSelect,
 }: {
   chosenClass: ClassKey | null;
@@ -1547,8 +1261,7 @@ function ClassCarousel({
   useEffect(() => {
     const c = CLASSES[selected];
     if (c) onSelect(c.key);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected]);
+  }, [selected, onSelect]);
 
   return (
     <div className="relative w-full z-10">

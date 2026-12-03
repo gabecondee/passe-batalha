@@ -41,7 +41,7 @@ const shortcuts: ShortcutCard[] = [
 
 export default function Inventory() {
   const navigate = useNavigate();
-  const { user } = useGame();
+  useGame();
   const { summary } = useFinances();
   const { state: streakState, ready: economyReady } = useStreakReward();
 

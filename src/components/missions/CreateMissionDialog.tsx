@@ -22,10 +22,11 @@ import { useDragScroll } from '@/hooks/useDragScroll';
 import { format, differenceInCalendarDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { computeTotalReward } from '@/lib/missionRewards';
+import type { CreateMissionData } from '@/services/missionPersistence';
 import { isMissionActive, MISSION_ACTIVE_LIMITS } from '@/lib/missionStatus';
 
 interface CreateMissionDialogProps {
-  onCreate: (data: any) => void | Promise<boolean>;
+  onCreate: (data: CreateMissionData) => void | Promise<boolean>;
   defaultAttribute?: AttributeType;
   customTrigger?: React.ReactNode;
 }

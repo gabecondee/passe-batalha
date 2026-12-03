@@ -41,7 +41,7 @@ export function useShop() {
 
       if (!itemsErr && itemsData) {
         setItems(
-          itemsData.map((d: any) => ({
+          itemsData.map(d => ({
             id: d.id,
             name: d.name,
             description: d.description || '',

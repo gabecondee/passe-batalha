@@ -472,7 +472,7 @@ function TodayRow({
   status: EventStatus;
   onToggle: () => void;
   onEdit?: () => void;
-  categoriesMap?: Record<string, any>;
+  categoriesMap?: Record<string, import('@/types/agenda').AgendaCategoryMeta>;
 }) {
   const meta = (categoriesMap && categoriesMap[event.category]) || AGENDA_CATEGORIES[event.category] || AGENDA_CATEGORIES.other;
   const s = STATUS_META[status];

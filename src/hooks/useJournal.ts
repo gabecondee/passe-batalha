@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { emit } from '@/lib/eventBus';
 import { supabase } from '@/integrations/supabase/client';
+import type { TablesUpdate } from '@/integrations/supabase/types';
 import { useAuth } from '@/contexts/AuthContext';
 
 export type JournalCategory =
@@ -205,7 +206,7 @@ export function useJournal() {
     async (id: string, data: Partial<Pick<JournalEntry, 'title' | 'category' | 'content' | 'date'>>) => {
       if (!user) return;
       
-      const updatePayload: any = {};
+      const updatePayload: TablesUpdate<'journal_entries'> = {};
       if (data.title !== undefined) updatePayload.title = data.title.trim();
       if (data.category !== undefined) updatePayload.category = data.category;
       if (data.content !== undefined) {

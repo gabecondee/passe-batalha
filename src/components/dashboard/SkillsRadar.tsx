@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Dumbbell, Brain, Sparkle, Briefcase, DollarSign } from 'lucide-react';
 import { Attribute, AttributeType } from '@/types/game';
@@ -60,16 +60,11 @@ export function SkillsRadar({ attributes }: { attributes: Attribute[] }) {
     return RAIO_MIN + normalized * (RAIO_MAX - RAIO_MIN);
   };
 
-  // Compute vertex positions; memoize so framer-motion animates on XP changes.
-  const vertices = useMemo(
-    () =>
-      ORDER.map((k, i) => {
-        const [x, y] = axisPoint(i, radius * fractionFor(byType[k]?.xp ?? 0));
-        return { k, x, y };
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [xps.join(',')],
-  );
+  // Five vertices; the animation consumes the resulting numeric coordinates.
+  const vertices = ORDER.map((k, i) => {
+    const [x, y] = axisPoint(i, radius * fractionFor(byType[k]?.xp ?? 0));
+    return { k, x, y };
+  });
   const polygonPoints = vertices.map((v) => `${v.x},${v.y}`).join(' ');
 
   const ringPoints = (frac: number) =>
@@ -115,8 +110,8 @@ export function SkillsRadar({ attributes }: { attributes: Attribute[] }) {
           fill="rgba(34,211,238,0.18)"
           stroke="#22d3ee"
           strokeWidth={2.5}
-          initial={{ opacity: 0, points: polygonPoints } as any}
-          animate={{ opacity: 1, points: polygonPoints } as any}
+          initial={{ opacity: 0, points: polygonPoints }}
+          animate={{ opacity: 1, points: polygonPoints }}
           transition={{ duration: 0.6, ease: 'easeOut' }}
           style={{ filter: 'drop-shadow(0 0 8px rgba(34,211,238,0.7))' }}
         />

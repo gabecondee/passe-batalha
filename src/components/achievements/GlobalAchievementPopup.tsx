@@ -63,7 +63,9 @@ export function GlobalAchievementPopup() {
         if (!localNotified.includes(achievementId)) {
           localStorage.setItem(storageKey, JSON.stringify([...localNotified, achievementId]));
         }
-      } catch {}
+      } catch (error) {
+        console.error('Não foi possível salvar a confirmação local da conquista:', error);
+      }
     }
 
     // 3. Fecha o popup e marca como notified no estado local

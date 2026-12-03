@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useDragScroll } from '@/hooks/useDragScroll';
 import { Mission, AttributeType } from '@/types/game';
 import { CreateMissionDialog } from './CreateMissionDialog';
+import type { CreateMissionData } from '@/services/missionPersistence';
 import { MissionSummaryDialog } from './MissionSummaryDialog';
 import {
   ArrowLeft,
@@ -32,7 +33,7 @@ interface AreaMissionsViewProps {
   attribute: AttributeType;
   missions: Mission[];
   onBack: () => void;
-  onCreate: (data: any) => void | Promise<boolean>;
+  onCreate: (data: CreateMissionData) => void | Promise<boolean>;
   onStart: (id: string) => void;
   onComplete: (id: string) => void;
   onUpdateProgress: (id: string, progress: number) => void;
@@ -110,7 +111,6 @@ export function AreaMissionsView({
   missions,
   onBack,
   onCreate,
-  onComplete,
   onDelete,
 }: AreaMissionsViewProps) {
   const cfg = AREA_CONFIG[attribute];

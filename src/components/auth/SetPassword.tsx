@@ -53,9 +53,9 @@ export const SetPassword = ({ onComplete }: SetPasswordProps) => {
       toast.success('Senha definida com sucesso!');
       onComplete();
 
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Erro ao definir senha:', err);
-      toast.error(err.message || 'Ocorreu um erro ao definir sua senha.');
+      toast.error(err instanceof Error && err.message ? err.message : 'Ocorreu um erro ao definir sua senha.');
     } finally {
       setLoading(false);
     }
