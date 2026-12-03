@@ -31,6 +31,8 @@ export function useMeals() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
+    setMealsState([]);
     if (!user) {
       setIsLoading(false);
       return;
@@ -38,38 +40,42 @@ export function useMeals() {
     
     const fetchMeals = async () => {
       setIsLoading(true);
-      const { data, error } = await supabase
-        .from('meals')
-        .select('*, foods(*)')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: true });
+      try {
+        const { data, error } = await supabase
+          .from('meals')
+          .select('*, foods(*)')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: true });
         
-      if (error) {
-        console.error("Erro ao buscar refeições:", error);
-        return;
-      }
+        if (error) throw error;
+        if (!active) return;
       
-      if (data) {
-        const mapped: Meal[] = data.map(d => ({
-          id: d.id,
-          name: d.name,
-          time: d.meal_time || undefined,
-          foods: (d.foods || []).map((f: any) => ({
-            id: f.id,
-            name: f.name,
-            quantity: String(f.quantity || ''),
-            kcal: Number(f.kcal) || 0,
-            carbs: Number(f.carbs) || 0,
-            protein: Number(f.protein) || 0,
-            fat: Number(f.fat) || 0
-          }))
-        }));
-        setMealsState(mapped);
+        if (data) {
+          const mapped: Meal[] = data.map(d => ({
+            id: d.id,
+            name: d.name,
+            time: d.meal_time || undefined,
+            foods: (d.foods || []).map(f => ({
+              id: f.id,
+              name: f.name,
+              quantity: String(f.quantity || ''),
+              kcal: Number(f.kcal) || 0,
+              carbs: Number(f.carbs) || 0,
+              protein: Number(f.protein) || 0,
+              fat: Number(f.fat) || 0
+            }))
+          }));
+          setMealsState(mapped);
+        }
+      } catch (error) {
+        if (active) console.error('Erro ao buscar refeições:', error);
+      } finally {
+        if (active) setIsLoading(false);
       }
-      setIsLoading(false);
     };
     
     fetchMeals();
+    return () => { active = false; };
   }, [user]);
 
   const addMeal = useCallback(
@@ -125,7 +131,7 @@ export function useMeals() {
           user_id: user.id,
           meal_id: mealId,
           name: food.name,
-          quantity: food.quantity,
+          quantity: Number(food.quantity),
           kcal: food.kcal,
           carbs: food.carbs,
           protein: food.protein,
@@ -155,7 +161,7 @@ export function useMeals() {
       if (!user) return;
       await supabase.from('foods').update({
         name: food.name,
-        quantity: food.quantity,
+        quantity: Number(food.quantity),
         kcal: food.kcal,
         carbs: food.carbs,
         protein: food.protein,
