@@ -760,3 +760,90 @@ também sinalizou depreciações em transitivos, entre eles glob e pacotes da
 cadeia jsdom. Atualizações direcionadas, incluindo a mudança major indicada
 pelo npm para Vitest, ficam para a etapa de dívida técnica, com validação
 separada. Nenhuma atualização de versão foi aplicada aqui.
+
+## Etapa 3 — Organização da raiz — 03/12/2026
+
+Referência `5f7995f` em `codex/higienizacao-estrutural`. A raiz compartilha a
+estrutura abaixo antes e depois. As duas saídas indicadas no fim saíram da
+árvore após validação.
+
+```text
+passe-batalha/
+├── .git/
+├── .hygiene-recovery.local/      snapshots e evidências privadas
+├── .storage-image-optimization/ backups e manifestos de Storage
+├── .tmp/                        ferramentas isoladas, incluindo xp-tools/
+├── docs/
+├── node_modules/
+├── public/
+├── scripts/
+├── src/
+├── supabase/
+├── .env
+├── .env.example
+├── .env.storage-production
+├── .gitignore
+├── AGENTS.md
+├── README.md
+├── components.json
+├── eslint.config.js
+├── index.html
+├── package-lock.json
+├── package.json
+├── postcss.config.js
+├── tailwind.config.ts
+├── tsconfig.app.json
+├── tsconfig.json
+├── tsconfig.node.json
+├── vercel.json
+├── vite.config.ts
+├── vitest.config.ts
+├── dist/                       saída de produção, somente antes
+└── dev-dist/                   saída PWA de desenvolvimento, somente antes
+```
+
+- Removidos 13.374.265 bytes em `dist/`, 178.556 em `dev-dist/`,
+  41.564.592 no cache `node_modules/.vite/`, 60.132.550 no cache npm antigo
+  `.hygiene-recovery.local/debt-fixes/npm-cache/_cacache/` e 13.271 de uma
+  transpilação de teste de avatar reproduzida em cópia isolada, tirando a
+  diferença do caminho absoluto do ImageMagick. Logs históricos, o pacote
+  local de ImageMagick e a instalação de trabalho foram preservados.
+- Os dois snapshots `lourenco-boss-before.local` e
+  `lourenco-boss-recovery-before.local` saíram de `.tmp/` para
+  `.hygiene-recovery.local/lourenco/`. O manifesto SHA-256 confirma a
+  integridade das cópias. O módulo PGlite de `.tmp/xp-tools/` permanece
+  no caminho usado pelo diagnóstico PostgreSQL documentado.
+- A variante histórica de `generate-boss-test.mjs`, diferente da transpilação
+  atual, passou de `.storage-image-optimization/` para
+  `.hygiene-recovery.local/general-cleanup/boss-contract-test/generate-boss-test-historical.mjs`,
+  com hash conferido e registrado. Backups, relatórios e manifestos de
+  Storage permanecem no local usado pelos procedimentos e scripts.
+- Os diagnósticos de imagens agora usam o temporário do sistema e limpam
+  suas saídas. O otimizador local grava o relatório em
+  `.tmp/image-optimization-report.json`, fora da raiz versionada.
+- `.gitignore` explicita as áreas privadas. `.env` e `.env.storage-production`
+  permaneceram com os mesmos SHA-256, sem registrar valores de variáveis.
+  `.env.example` documenta a separação do ambiente administrativo.
+- As configurações permanecem na raiz conforme a descoberta padrão de npm,
+  Vite, Vitest, TypeScript, ESLint, Tailwind, PostCSS e shadcn/ui. Não foi
+  identificado benefício operacional em introduzir `config/`. O deploy
+  Apache/LiteSpeed lê `public/.htaccess` na saída, enquanto `vercel.json`
+  conserva reescrita SPA, cache e cabeçalho de popups para publicações Vercel.
+  O uso externo dessa alternativa não pôde ser descartado.
+- A divisão em `scripts/diagnostics` e `scripts/maintenance` continua adequada.
+  `docs/` conserva procedimentos e registros históricos identificados como
+  tais. Os relatórios e o trabalho local de auditoria foram mantidos.
+
+### Validações
+
+Build e TypeScript passaram antes e depois. Os 60 arquivos de produção têm os
+mesmos caminhos e SHA-256 usando variáveis fictícias. Vitest aprovou os mesmos
+147 testes. ESLint repetiu 2 erros e 11 avisos anteriores, e
+`npm run validate` terminou no lint. Passaram ainda 50 verificações PostgreSQL
+em PGlite, 22 testes do otimizador de Storage, os contratos de avatar e chefão
+com provedores simulados e a regeneração local de 35 imagens em cópia isolada.
+A revisão de referências conferiu caminhos de scripts, proteções de arquivos
+privados e Git. Sem validação externa de hosting, deploy ou fluxos autenticados.
+
+Commit operacional `c82d0cf`. README, AGENTS, exemplo de ambiente e registro
+da etapa em commit separado. Alterações locais preexistentes foram preservadas.

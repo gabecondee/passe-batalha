@@ -52,7 +52,7 @@ forma de limpeza de código.
 ## Ambiente local
 
 Requer Node.js e npm. A higienização de dezembro de 2026 foi verificada com
-Node.js 24.21.0 e as dependências já instaladas. O projeto não declara `engines`.
+Node.js 24.21.0, npm 11.19.0 e instalação limpa via `npm ci`. O projeto não declara `engines`.
 
 ```sh
 npm ci
@@ -123,9 +123,26 @@ uma dependência declarada do projeto. O teste `google-calendar/index_test.ts`
 exige Deno e não é executado pelo Vitest. Outros scripts de teste podem exigir
 Python/Pillow ou ImageMagick; não presumir que `npm test` os inclui.
 
-`dev-dist` é saída gerada do PWA de desenvolvimento: permanece local e não deve
-ser versionado. `dist` é a saída de publicação. Preservar originais de imagens,
-backups e relatórios: alguns alimentam regeneração e recuperação.
+`dist/` é gerado pelo build de publicação e `dev-dist/` pelo PWA em
+desenvolvimento. Remova essas saídas após a validação ou quando forem substituídas
+por um novo build. O preview e a publicação usam uma saída gerada previamente.
+
+### Organização da raiz
+
+| Local | Finalidade |
+| --- | --- |
+| `index.html`, `package.json`, `package-lock.json` | Entrada Vite, comandos e instalação reproduzível |
+| `vite.config.ts`, `vitest.config.ts`, `tsconfig*.json`, `eslint.config.js` | Descoberta padrão de build, testes, tipos e lint |
+| `tailwind.config.ts`, `postcss.config.js`, `components.json` | Pipeline CSS e configuração do shadcn/ui |
+| `vercel.json`, `public/.htaccess` | Regras de hospedagem por plataforma |
+| `src/`, `public/`, `supabase/`, `scripts/`, `docs/` | Código, recursos públicos, banco, executores e documentação |
+
+`.tmp/` recebe saídas regeneráveis, como o relatório do otimizador local de
+imagens, e ferramentas isoladas, como PGlite. Diagnósticos devem remover seus
+arquivos temporários após a execução. `.hygiene-recovery.local/` guarda
+snapshots e evidências restritos. `.storage-image-optimization/` guarda
+backups, manifestos e evidências dos procedimentos de Storage. Esses
+diretórios e os arquivos de ambiente locais são ignorados pelo Git.
 
 ## Integrações e deploy
 

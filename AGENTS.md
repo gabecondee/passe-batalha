@@ -5,6 +5,12 @@
   dumps brutos, backups, caches, node_modules ou saídas de build.
 - Raiz: somente pontos de entrada, documentação principal e configurações exigidas
   pelas ferramentas. Não abandonar testes, patches ou arquivos experimentais nela.
+- Manter configurações na localização convencional da ferramenta. Só introduzir
+  config/ quando houver ganho operacional sem flags extras nos fluxos existentes.
+- dist/ e dev-dist/ são saídas descartáveis. Usar o temporário do sistema
+  para testes isolados e .tmp/ para ferramentas locais ou saídas regeneráveis.
+  Guardar evidências e snapshots em .hygiene-recovery.local/ e material de
+  restauração do Storage em .storage-image-optimization/, ambos privados.
 - src/pages define telas; rotas são explícitas em src/App.tsx. Reutilizar os
   componentes atuais em src/components antes de criar novos. Não reconstruir a
   arquitetura nem alterar regras/visual como efeito colateral de manutenção.
