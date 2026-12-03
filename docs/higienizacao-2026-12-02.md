@@ -391,3 +391,185 @@ apenas referências de documentação foram ajustadas. Não foi criado novo rela
 
 
 Fechamento em 03/12/2026: 491 → 405 arquivos versionados; 52 → 30 dependências diretas de runtime. Commits de implementação: c0829c1 (raiz/scripts/npm/regras) e 21b2a47 (módulos, assets e dependências). Este fechamento é registrado em commit separado. Menções aos caminhos antigos na tabela de movimentações são rastreabilidade histórica, não referências operacionais.
+
+
+## Correção de dívida técnica — 03/12/2026
+
+Execução na branch codex/higienizacao-estrutural. Referência atual executada antes
+das correções; logs e cópias anteriores mantidos em diretório privado ignorado.
+
+| Indicador | Antes | Depois |
+| --- | --- | --- |
+| TypeScript aplicação | 403 | 0 |
+| TypeScript configuração Vite | 0 | 0 |
+| Declarações não utilizadas (checagem adicional) | 26 | 0 |
+| ESLint erros / avisos visíveis | 42 / 14 | 2 / 11 |
+| Vitest arquivos / testes aprovados | 25 / 124 | 31 / 147 |
+| PostgreSQL em memória | 11 + 32 + 7 aprovados | 11 + 32 + 7 aprovados |
+| Build | aprovado, com avisos | aprovado, com os mesmos avisos |
+| npm audit, ocorrências / pacotes críticos | 30 / 3 | 29 / 2 |
+
+### Correções e evidências
+
+- Tipos oficiais gerados pelo MCP para public, sem edição manual: 7 tabelas
+  incompletas → 30 tabelas, global_ranking e 3 RPCs expostas pelo gerador. Os
+  registros fictícios achievements/user_streaks deixaram os tipos; as 11 funções
+  do inventário incluem funções trigger, que não são RPCs do PostgREST.
+  Projeto confirmado rxkppgpujtxluqyygbvk; role supabase_read_only_user;
+  transaction_read_only e default_transaction_read_only ligados. Nenhuma linha
+  privada foi consultada. Geração isolada reduziu 403 → 28 diagnósticos.
+- Os 28 restantes foram resolvidos por contratos reais de perfil, planos,
+  eventos, JSON de bosses e respostas Google Calendar. Validação de JSON fica
+  fora dos tipos gerados; dias numéricos em texto e timestamps legados foram
+  preservados, com regressões existentes mantidas.
+- Agenda: variável id sombreada causava ReferenceError antes da persistência;
+  corrigida sem alterar a regra de conclusão. Contadores de atraso passaram a
+  usar o relógio da renderização, inclusive quando a lista não muda.
+- Refeições: loading não terminava em erro; respostas antigas podiam repor dados
+  de outra conta. Cleanup ignora respostas antigas e finally encerra loading.
+- Conta: logout só anuncia sucesso após confirmação; erros da consulta de
+  assinatura são tratados e respostas de contas anteriores são ignoradas. Datas
+  usam as colunas reais, sem fallbacks para campos inexistentes.
+- Removidas seis funções de componentes locais não exportadas e sem consumidores
+  em OnboardingWizard; callbacks privados de exportação/exclusão de conta e JSX
+  já comentado também não tinham caminho executável. Hooks/initializações ativos
+  foram preservados. O catálogo histórico bossData continua necessário ao script
+  audit-boss-requests e foi mantido com o contrato histórico correto.
+- 23 testes novos em seis arquivos cobrem JSON inválido, histórico legado, Agenda,
+  concorrência/retry, erros de rede, troca de contas, logout e contratos Google.
+  Nenhum teste existente foi removido ou enfraquecido.
+- Atualização pontual cross-spawn 7.0.6 → 7.1.2: somente uma entrada de pacote
+  mudou no lockfile; nenhuma dependência declarada mudou. npm audit confirmou a
+  retirada do aviso [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m).
+- npm run typecheck inclui aplicação, declarações sem uso e configuração Vite;
+  npm run validate encadeia typecheck, lint, testes e build. README/AGENTS foram
+  atualizados. Não há pipeline CI/CD versionado identificado.
+
+### Validações e limites
+
+Typecheck reforçado aprovado. Build e os 147 testes Vitest foram executados
+separadamente e passaram. As 50 verificações PostgreSQL usam PGlite em memória,
+com fixtures, sem conexão de produção; o teste de recuperação local permaneceu
+não rastreado. A validação combinada foi executada e para no lint, corretamente:
+ela ainda não está verde. Nenhuma configuração de rigor/exclusão foi enfraquecida.
+
+O maior JS medido foi de 1.804.850 bytes (513.498 gzip) para
+1.809.955 bytes (515.041 gzip). Não houve otimização de performance alegada nem
+medição de latência real. Permanecem chunk grande e @import das fontes fora da
+ordem; corrigir fontes pode alterar aparência e não foi feito automaticamente.
+
+### Pendências específicas
+
+- **Lint:** dois erros no-explicit-any permanecem em generate-boss/index.ts:518
+  e stripe-webhook/index.ts:100. Proposta separada: estreitar erros/payloads pelos
+  contratos reais e validar com Deno e fixtures de webhook antes de qualquer
+  publicação. Edge Functions não foram editadas nem implantadas.
+- **Fast Refresh:** 11 avisos em button, sonner e contextos por exports mistos.
+  São avisos de desenvolvimento. Não foram ocultados; separar exports exige
+  movimentar consumidores e deve ficar em lote próprio, sem refatoração ampla.
+- **Supressões antigas:** execução adicional do ESLint com --no-inline-config
+  confirmou duas pendências: tick em useAchievementsData:288 e finishWorkout em
+  TrainingDay:352. Seis alertas anteriormente suprimidos foram eliminados; não
+  foram criadas supressões novas. Antes de modificar as duas restantes, testar
+  repetição de desbloqueios após falha e conclusão automática com requisição
+  pendente, troca de dia e re-renderizações, evitando crédito duplicado/retry
+  involuntário. Não foram removidas dependências mecanicamente.
+- **Dependências:** audit final aponta 2 críticas, 8 altas, 18 moderadas e 1 baixa.
+  A classificação crítica agrega Vitest/tinypool, ferramentas locais; não prova
+  exploração em produção. Correção exige atualização direcionada da cadeia de
+  testes em instalação isolada e revisão de compatibilidade; não executar audit
+  fix --force. Avisos públicos incluem
+  [tinypool](https://github.com/advisories/GHSA-5gmw-xhrv-c9v3) e
+  [Vitest/mocker](https://github.com/advisories/GHSA-82fw-gwwq-j7x9).
+  cross-spawn vinha de ESLint e Tailwind/Sucrase, não do bundle do navegador.
+- **Supabase:** manter a proposta de menor privilégio/search_path para
+  handle_new_user e delete_user_account da auditoria existente. Revisar grants
+  Cakto/Google e isolamento do ledger em ambiente descartável antes de propor
+  DDL. A leitura anterior não demonstrou exclusão arbitrária de contas; funções
+  internas de crédito não tinham EXECUTE para anon/authenticated. Nenhuma mudança
+  de RLS, grants, função, migration ou candidata foi feita nesta etapa.
+- Docker, Deno, psql e pg_dump não foram encontrados no PATH. Docker bloqueia a
+  validação integral da candidata, sem bloquear as correções locais concluídas.
+  Pagamentos, OAuth real, geração paga, fluxos autenticados e aparência não foram
+  validados em produção. Busca textual não encontrou service_role no frontend;
+  isso não substitui uma avaliação completa de segurança.
+
+As alterações locais anteriores em .gitignore/useSubscriptionStatus.ts foram
+preservadas; o hash SHA-256 do hook coincide com a cópia inicial. Os dois arquivos
+locais de recuperação continuam fora dos commits. Não houve push, merge ou deploy.
+
+### Commits desta etapa
+
+- 1db7713 fix: sync Supabase types with read-only production schema
+- 94947a8 fix: validate database JSON and align domain contracts
+- 40f4a78 fix: validate Google Calendar response contracts
+- 80f7c00 fix: persist agenda workout completion without shadowed ID
+- 34d44e8 fix: settle meal loading errors and ignore stale account responses
+- 9e38397 fix: handle logout failures and stale subscription details
+- 60c19e6 fix: express hook dependencies without stale request cleanup
+- 1f91ea9 refactor: remove unused declarations and unchecked frontend types
+- 162f3dc fix: patch critical cross-spawn vulnerability without broad upgrades
+- b63f6d5 fix: handle rejected subscription detail queries
+- 3349eeb fix: refresh agenda overdue summaries with the render clock
+
+Os comandos de qualidade e este fechamento são registrados em commit separado.
+
+<details>
+<summary>Arquivos alterados nesta etapa (54)</summary>
+
+- `AGENTS.md`
+- `README.md`
+- `docs/higienizacao-2026-12-02.md`
+- `package-lock.json`
+- `package.json`
+- `src/components/achievements/GlobalAchievementPopup.tsx`
+- `src/components/auth/SetPassword.tsx`
+- `src/components/bosses/BossQuizDialog.tsx`
+- `src/components/dashboard/SkillsRadar.tsx`
+- `src/components/diet/DietPlanDialog.tsx`
+- `src/components/diet/FoodDialog.tsx`
+- `src/components/layout/Sidebar.tsx`
+- `src/components/missions/AreaMissionsView.tsx`
+- `src/components/missions/CreateMissionDialog.tsx`
+- `src/components/onboarding/OnboardingWizard.tsx`
+- `src/components/training/TrainingPlanDialog.tsx`
+- `src/components/ui/calendar.tsx`
+- `src/components/ui/textarea.tsx`
+- `src/contexts/BossContext.audit.test.tsx`
+- `src/contexts/BossContext.tsx`
+- `src/data/bossData.ts`
+- `src/hooks/useAgenda.test.tsx`
+- `src/hooks/useAgenda.ts`
+- `src/hooks/useDragScroll.ts`
+- `src/hooks/useFinances.ts`
+- `src/hooks/useJournal.ts`
+- `src/hooks/useMeals.test.tsx`
+- `src/hooks/useMeals.ts`
+- `src/hooks/useMissionPersistence.ts`
+- `src/hooks/useShop.ts`
+- `src/hooks/useXpBalance.ts`
+- `src/integrations/supabase/types.ts`
+- `src/lib/bossValidation.test.ts`
+- `src/lib/bossValidation.ts`
+- `src/lib/eventBus.ts`
+- `src/lib/workoutStorage.ts`
+- `src/pages/Agenda.test.tsx`
+- `src/pages/Agenda.tsx`
+- `src/pages/BossDetail.tsx`
+- `src/pages/Bosses.tsx`
+- `src/pages/Dashboard.tsx`
+- `src/pages/Diet.tsx`
+- `src/pages/Inventory.tsx`
+- `src/pages/ResetPassword.tsx`
+- `src/pages/Shop.tsx`
+- `src/pages/Training.tsx`
+- `src/pages/TrainingDay.tsx`
+- `src/pages/settings/AccountSettings.test.tsx`
+- `src/pages/settings/AccountSettings.tsx`
+- `src/services/auth.ts`
+- `src/services/googleCalendar.test.ts`
+- `src/services/googleCalendar.ts`
+- `src/types/boss.ts`
+- `tailwind.config.ts`
+
+</details>

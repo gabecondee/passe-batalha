@@ -30,6 +30,15 @@
 - Build/testes não comprovam fluxos autenticados, pagamentos, OAuth ou aparência.
   Informar o que foi efetivamente validado. Registrar pendências no documento
   existente, sem multiplicar relatórios.
+- Qualidade: executar npm run typecheck, npm run lint, npm test e npm run build;
+  npm run validate reúne essas verificações e interrompe no primeiro erro.
+  Não introduzir diagnósticos de compilação, lint ou declarações sem uso.
+- Não mascarar erros com any, as any, ts-ignore/nocheck, casts sem validação,
+  assertions de nulabilidade, regras desativadas, exclusões ou testes enfraquecidos.
+  Preservar regras de negócio e adicionar regressões para correções relevantes.
+- Tipos Supabase são gerados oficialmente pelo schema do projeto confirmado,
+  usando somente leitura verificável. Não inventar tabelas/colunas no arquivo
+  gerado; contratos de domínio e validações de JSON ficam separados.
 - Encerrar tarefas removendo temporários descartáveis; preservar backups
   necessários em diretórios privados ignorados. Transferências externas exigem
   destino aprovado e comparação de integridade antes de remover originais.

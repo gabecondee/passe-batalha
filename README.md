@@ -110,11 +110,11 @@ procedimento específico antes de executá-los.
 | `npm test` | Testes Vitest em `src` |
 | `npm run test:watch` | Testes em modo observação |
 | `npm run lint` | ESLint sem correções automáticas |
-| `npx --no-install tsc -p tsconfig.app.json --noEmit` | Tipagem da aplicação |
-| `npx --no-install tsc -p tsconfig.node.json --noEmit` | Tipagem da configuração Vite |
+| `npm run typecheck` | Tipagem da aplicação, declarações sem uso e configuração Vite |
+| `npm run validate` | Typecheck, lint, testes e build; interrompe no primeiro erro |
 
 O build transpila TypeScript, mas não substitui a checagem de tipos. Existem
-falhas preexistentes de tipagem e lint; consulte o registro da higienização.
+pendências de lint nas Edge Functions e de Fast Refresh; consulte o registro da higienização.
 
 Os testes em `src` usam jsdom e simulações das integrações. Os scripts
 `test-boss-trigger.mjs` e `test-xp-ledger.mjs` usam um módulo PGlite local,
@@ -168,10 +168,16 @@ Migrations e SQLs foram preservados nesta higienização.
 
 ## Problemas conhecidos e documentação histórica
 
-- Os tipos em `src/integrations/supabase/types.ts` cobrem parte do schema
-  consumido; a tipagem da aplicação já falha antes da limpeza.
-- Há avisos de hooks e erros de lint pendentes; não corrigi-los automaticamente
-  sem analisar efeitos sobre comportamento.
+- Os tipos em `src/integrations/supabase/types.ts` foram gerados oficialmente do
+  schema público de `rxkppgpujtxluqyygbvk` em 03/12/2026, via MCP confirmado como
+  `supabase_read_only_user`, com transações somente leitura. Gerar novamente
+  pelo mecanismo oficial após alterações de schema; não editar contratos fictícios.
+- Permanecem dois erros de lint nas Edge Functions e avisos de Fast Refresh em
+  módulos que exportam componentes junto com hooks/utilitários. O comando completo
+  continua sinalizando essas pendências; nenhuma regra foi desativada nesta etapa.
+  Duas supressões antigas de hooks ainda exigem revisão dos fluxos de conquistas
+  e conclusão automática de treino. Resultados e limites estão no
+  [registro da higienização](docs/higienizacao-2026-12-02.md).
 - O build alerta sobre a ordem do `@import` das fontes e chunks grandes.
 - Os módulos abandonados confirmados foram removidos. Restam declarações locais
   em revisão e originais necessários à regeneração em `src/assets`; o original
