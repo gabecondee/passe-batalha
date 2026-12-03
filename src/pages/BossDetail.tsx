@@ -34,7 +34,7 @@ export default function BossDetail() {
   const [confirmStartOpen, setConfirmStartOpen] = useState(false);
   const [confirmAbandonOpen, setConfirmAbandonOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-  const [testUnlocked, setTestUnlocked] = useState(false);
+  const [testUnlocked] = useState(false);
   const [recordingDay, setRecordingDay] = useState<number | null>(null);
 
   const boss = bosses.find(b => b.id === id);
@@ -309,9 +309,9 @@ export default function BossDetail() {
                         {battle.days.map((dayData) => {
                     const calendarDay = Number(dayData.day);
                     const isCurrent = calendarDay === liveCurrentDay;
-                    const isPastPending = isActive && dayData.status === 'pending' && dayData.day < liveCurrentDay;
+                    const isPastPending = isActive && dayData.status === 'pending' && calendarDay < liveCurrentDay;
                     const visualStatus = isPastPending ? 'fail' : dayData.status;
-                    const dateKey = getBattleDayDateKey(battle.startedAt, dayData.day);
+                    const dateKey = getBattleDayDateKey(battle.startedAt, calendarDay);
                     const dateLabel = dateKey ? dateKey.slice(5).split('-').reverse().join('/') : '';
                     const isRecorded = visualStatus === 'success' || visualStatus === 'fail';
                     // Recorded days: always clickable for read-only view.

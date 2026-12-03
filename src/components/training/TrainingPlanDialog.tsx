@@ -11,6 +11,8 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { useGame } from '@/contexts/GameContext';
 import { supabase } from '@/integrations/supabase/client';
+import type { TrainingPlanData } from '@/lib/workoutStorage';
+import type { TablesUpdate } from '@/integrations/supabase/types';
 
 export type WeekDayKey = 'D' | 'S1' | 'T' | 'Q1' | 'Q2' | 'S2' | 'S3';
 
@@ -25,7 +27,7 @@ export interface TrainingPlan {
 interface TrainingPlanDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  initial?: TrainingPlan | null;
+  initial?: TrainingPlanData | null;
   onSave: (plan: TrainingPlan) => void;
 }
 
@@ -162,7 +164,7 @@ export function TrainingPlanDialog({ open, onOpenChange, initial, onSave }: Trai
       const targetUserId = authUser?.id || user?.id;
 
       if (targetUserId) {
-        const updates: Record<string, any> = {};
+        const updates: TablesUpdate<'profiles'> = {};
         if (!user.weight && weight) updates.weight = weight;
         if (!user.height && height) updates.height = height;
         if (!user.birthDate && birthDate) updates.birth_date = birthDate;

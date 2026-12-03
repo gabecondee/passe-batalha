@@ -2,18 +2,19 @@ import React, { createContext, useContext, useState, useCallback, useMemo, useEf
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
-import { Boss, AttributeArea } from '@/types/boss';
+import { Boss } from '@/types/boss';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { emit } from '@/lib/eventBus';
+import { battleDays, battleStatus, bossDifficulty, attributeArea, bossRules, bossAbilities, bossTasks } from '@/lib/bossValidation';
 
 export type BattleStatus = 'idle' | 'active' | 'won' | 'lost';
 
 export type DayStatus = 'pending' | 'success' | 'fail';
 
-export interface BattleDay {
-  day: number;
+export type BattleDay = {
+  day: number | string;
   status: DayStatus;
   action: string;
   completedAt?: string;
@@ -194,9 +195,9 @@ function normalizeBattleForToday(
 
   const days = battle.days.map(day => {
     if (day.status !== 'pending') return day;
-    if (day.day >= todayBattleDay) return day;
+    if (Number(day.day) >= todayBattleDay) return day;
     changed = true;
-    return { ...day, status: 'fail' as DayStatus, completedAt: getBattleDayCompletedAt(battle.startedAt, day.day) };
+    return { ...day, status: 'fail' as DayStatus, completedAt: getBattleDayCompletedAt(battle.startedAt, Number(day.day)) };
   });
 
   const maxFails = boss?.maxFails ?? boss?.rules?.maxFails ?? 3;
@@ -243,7 +244,7 @@ export function BossProvider({ children }: { children: React.ReactNode }) {
 
       let fetchedBosses: Boss[] = [];
       if (!bossesErr && bossesData) {
-        fetchedBosses = bossesData.map((d: any) => ({
+        fetchedBosses = bossesData.map(d => ({
           id: d.id,
           name: d.name,
           class: d.class || d.vice || 'Desafio',
@@ -251,24 +252,24 @@ export function BossProvider({ children }: { children: React.ReactNode }) {
           description: d.description,
           origin: d.origin,
           vice: d.vice || d.class || 'Desafio',
-          difficulty: d.difficulty as any,
-          attributeArea: (d.attribute_area as AttributeArea) || 'Mental',
+          difficulty: bossDifficulty(d.difficulty),
+          attributeArea: attributeArea(d.attribute_area || 'Mental'),
           isSystem: Boolean(d.is_system),
           defeated: false,
           xpReward: Number(d.xp_reward) || 300,
           penaltyXp: Number(d.penalty_xp) || 100,
           maxFails: d.max_fails == null ? 3 : Number(d.max_fails),
           durationDays: Number(d.duration_days) || 30,
-          rules: d.rules || {
+          rules: d.rules ? bossRules(d.rules) : {
             penaltyAreas: [d.attribute_area || 'Mental'],
             penaltyPoints: Number(d.penalty_xp) || 100,
             rewardXp: Number(d.xp_reward) || 300,
             rewardAreas: [d.attribute_area || 'Mental'],
             maxFails: Number(d.max_fails) || 3,
           },
-          abilities: d.abilities || [],
-          weaknesses: d.weaknesses || [],
-          dailyTasks: d.daily_tasks || [],
+          abilities: bossAbilities(d.abilities),
+          weaknesses: bossAbilities(d.weaknesses),
+          dailyTasks: bossTasks(d.daily_tasks),
         }));
       }
       if (version !== loadVersion.current) return;
@@ -291,12 +292,12 @@ export function BossProvider({ children }: { children: React.ReactNode }) {
           // Only normalize the latest battle for each boss, never an old run.
           const latest = new Map(sorted.map(b => [b.boss_id, b]));
           for (const b of latest.values()) {
-            const days = (b.days_history as BattleDay[]) || [];
+            const days = battleDays(b.days_history);
             const boss = fetchedBosses.find(item => item.id === b.boss_id);
             const battle: BossBattle = {
               id: b.id,
               bossId: b.boss_id,
-              status: b.status as BattleStatus,
+              status: battleStatus(b.status),
               startedAt: b.started_at,
               durationDays: b.duration_days,
               days,
@@ -479,8 +480,8 @@ export function BossProvider({ children }: { children: React.ReactNode }) {
       if (readError || !row) throw readError || new Error('Batalha não encontrada.');
       if (sessionUser.current !== user.id) return false;
       const currentBattle: BossBattle = {
-        ...localBattle, days: row.days_history as BattleDay[],
-        status: row.status as BattleStatus, startedAt: row.started_at,
+        ...localBattle, days: battleDays(row.days_history),
+        status: battleStatus(row.status), startedAt: row.started_at,
         durationDays: row.duration_days,
       };
       const boss = bosses.find(b => b.id === bossId);

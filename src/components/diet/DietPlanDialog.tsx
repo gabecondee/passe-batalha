@@ -9,6 +9,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useGame } from '@/contexts/GameContext';
 import { supabase } from '@/integrations/supabase/client';
+import type { TablesUpdate } from '@/integrations/supabase/types';
 import { cn } from '@/lib/utils';
 
 export interface DietPlan {
@@ -162,7 +163,7 @@ export function DietPlanDialog({ open, onOpenChange, onGenerate, initial }: Prop
       const targetUserId = authUser?.id || user?.id;
 
       if (targetUserId) {
-        const updates: Record<string, any> = {};
+        const updates: TablesUpdate<'profiles'> = {};
         if (!user.gender && gender) updates.gender = gender === 'homem' ? 'male' : 'female';
         if (!user.birthDate && birthDate) updates.birth_date = birthDate;
         if (!user.height && height) updates.height = height;

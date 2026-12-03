@@ -472,7 +472,7 @@ export default function Dashboard() {
                             onClick={async () => {
                               setRecordingBossAction(recordingKey);
                               try {
-                                await recordDayAction(boss.id, todayAction.day, true);
+                                await recordDayAction(boss.id, Number(todayAction.day), true);
                               } finally {
                                 setRecordingBossAction(null);
                               }
@@ -486,7 +486,7 @@ export default function Dashboard() {
                             onClick={async () => {
                               setRecordingBossAction(recordingKey);
                               try {
-                                await recordDayAction(boss.id, todayAction.day, false);
+                                await recordDayAction(boss.id, Number(todayAction.day), false);
                               } finally {
                                 setRecordingBossAction(null);
                               }

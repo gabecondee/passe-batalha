@@ -3,7 +3,9 @@ import morthzulPortrait from '@/assets/boss-morthzul.webp';
 import oculusSomnusPortrait from '@/assets/boss-oculus-somnus.webp';
 import nargulPortrait from '@/assets/boss-nargul.webp';
 
-export const mockBosses: Boss[] = [
+// Catálogo histórico lido por audit-boss-requests; não hidrata os bosses atuais.
+// Esses registros precedem a introdução de attributeArea no modelo persistido.
+export const mockBosses: Omit<Boss, 'attributeArea'>[] = [
   // ============= MORTH'ZUL — Pornografia (Lendário) =============
   {
     id: 'boss-morthzul',

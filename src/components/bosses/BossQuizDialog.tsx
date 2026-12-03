@@ -5,12 +5,54 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
 import { useBoss } from '@/contexts/BossContext';
-import { Boss, BossDifficulty, AttributeArea } from '@/types/boss';
+import { Boss, BossDifficulty, AttributeArea, BossAbility } from '@/types/boss';
+import { bossAbilities } from '@/lib/bossValidation';
 import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, ChevronRight, Sparkles, Swords, Brain, Dumbbell, Sparkle, Briefcase, DollarSign } from 'lucide-react';
 
 import { uploadBossPortraitToSupabase } from '@/lib/bossImageStorage';
+
+interface GeneratedBoss {
+  name?: string;
+  subtitle?: string;
+  class?: string;
+  description?: string;
+  origin?: string;
+  imagePrompt?: string;
+  abilities?: BossAbility[];
+  weaknesses?: BossAbility[];
+  campaign?: { day: number | string; action?: string; attackName?: string }[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function generatedBoss(value: unknown): GeneratedBoss {
+  if (!isRecord(value)) throw new Error('Resposta de boss inválida.');
+  const text = (key: string): string | undefined => {
+    const field = value[key];
+    if (field == null) return undefined;
+    if (typeof field !== 'string') throw new Error(`Campo de boss inválido: ${key}`);
+    return field;
+  };
+  let campaign: GeneratedBoss['campaign'];
+  if (value.campaign != null) {
+    if (!Array.isArray(value.campaign)) throw new Error('Campanha de boss inválida.');
+    campaign = value.campaign.map(item => {
+      if (!isRecord(item) || (typeof item.day !== 'number' && typeof item.day !== 'string')
+        || (item.action != null && typeof item.action !== 'string')
+        || (item.attackName != null && typeof item.attackName !== 'string')) throw new Error('Dia de campanha inválido.');
+      return { day: item.day,
+        ...(typeof item.action === 'string' ? { action: item.action } : {}),
+        ...(typeof item.attackName === 'string' ? { attackName: item.attackName } : {}) };
+    });
+  }
+  return { name: text('name'), subtitle: text('subtitle'), description: text('description'), origin: text('origin'),
+    abilities: value.abilities == null ? undefined : bossAbilities(value.abilities),
+    weaknesses: value.weaknesses == null ? undefined : bossAbilities(value.weaknesses), campaign };
+}
 
 interface QuizOption {
   label: string;
@@ -23,7 +65,7 @@ interface QuizStep {
   options: QuizOption[];
 }
 
-const ATTRIBUTE_AREAS: { key: AttributeArea; label: string; icon: any; color: string; desc: string }[] = [
+const ATTRIBUTE_AREAS: { key: AttributeArea; label: string; icon: typeof Brain; color: string; desc: string }[] = [
   { key: 'Espiritual', label: 'Espiritual', icon: Sparkle, color: 'text-amber-400 border-amber-400/40 bg-amber-400/10', desc: 'Valores, vício pessoal, pornografia, despropósito' },
   { key: 'Mental', label: 'Mental', icon: Brain, color: 'text-purple-400 border-purple-400/40 bg-purple-400/10', desc: 'Redes sociais, ansiedade, distrações, falta de foco' },
   { key: 'Profissional', label: 'Profissional', icon: Briefcase, color: 'text-green-400 border-green-400/40 bg-green-400/10', desc: 'Procrastinação, metas não cumpridas, carreira' },
@@ -190,12 +232,12 @@ export function BossQuizDialog({ open, onOpenChange }: Props) {
 
       const rewards = REWARDS[difficulty];
 
-      let aiResult: any = null;
+      let aiResult: GeneratedBoss | null = null;
       let portraitUrl: string | null = null;
 
       // Try calling Supabase Edge Function with GPT & Image Gen
       try {
-        const { data, error } = await supabase.functions.invoke('generate-boss', {
+        const { data, error } = await supabase.functions.invoke<unknown>('generate-boss', {
           body: {
             problem,
             attributeArea: selectedArea,
@@ -206,8 +248,12 @@ export function BossQuizDialog({ open, onOpenChange }: Props) {
           },
         });
         if (!error && data) {
-          aiResult = data.boss;
-          portraitUrl = data.portraitUrl || data.portraitDataUrl || null;
+          if (!isRecord(data)) throw new Error('Resposta de geração inválida.');
+          aiResult = data.boss == null ? null : generatedBoss(data.boss);
+          const portrait = data.portraitUrl || data.portraitDataUrl || null;
+          if (typeof portrait === 'string') portraitUrl = portrait;
+          else if (portrait == null) portraitUrl = null;
+          else throw new Error('Retrato de boss inválido.');
         }
       } catch (err) {
         console.warn('Edge function invoke failed, fallback to client GPT generator', err);
@@ -277,7 +323,7 @@ export function BossQuizDialog({ open, onOpenChange }: Props) {
         { name: 'Constância Inabalável', description: 'Cada dia vencido tira camadas de armadura do boss.' },
       ];
 
-      const campaignTasks = aiResult?.campaign?.map((c: any) => ({
+      const campaignTasks = aiResult?.campaign?.map(c => ({
         day: c.day,
         action: c.action || `${c.attackName}: Realizar a ação diária contra ${problem.trim()}`,
       })) || Array.from({ length: 30 }).map((_, i) => ({
@@ -327,7 +373,7 @@ export function BossQuizDialog({ open, onOpenChange }: Props) {
         navigate(`/bosses/${bossId}`);
         onOpenChange(false);
       }, 400);
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error(e);
       toast.error('Falha ao gerar o chefão. Tente novamente.');
       setLoading(false);

@@ -1,4 +1,5 @@
 import { confirmWorkout } from '@/services/workoutCompletion';
+import type { WeekDayKey } from '@/components/training/TrainingPlanDialog';
 import type { Json } from '@/integrations/supabase/types';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -39,7 +40,7 @@ export type WorkoutStatus = 'in-progress' | 'success' | 'early-end';
 
 export interface TrainingPlanData {
   id?: string;
-  days: string[];
+  days: WeekDayKey[];
   age?: number | null;
   height?: number | null;
   weight?: number | null;
@@ -151,9 +152,16 @@ export function useTraining() {
       .maybeSingle();
 
     if (pData) {
+      const days = pData.days_of_week ?? [];
+      if (!Array.isArray(days) || !days.every((day): day is WeekDayKey => typeof day === 'string'
+        && ['D', 'S1', 'T', 'Q1', 'Q2', 'S2', 'S3'].includes(day))) {
+        console.error('O plano de treino contém dias da semana inválidos.');
+        setIsLoading(false);
+        return;
+      }
       setPlan({
         id: pData.id,
-        days: pData.days_of_week || [],
+        days,
         age: pData.age,
         height: pData.height,
         weight: pData.weight,

@@ -2,22 +2,32 @@ import React from 'react';
 import { act, cleanup, fireEvent, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BossProvider, useBoss } from './BossContext';
+import type { BattleDay } from './BossContext';
+
+interface TestDatabase {
+  user: { id: string };
+  row: { id: string; boss_id: string; status: string; started_at: string; created_at: string; duration_days: number; days_history: BattleDay[] };
+  writes: Record<string, unknown>[];
+  fail: boolean;
+  beforeUpdate: (() => void) | null;
+  hold: Promise<void> | null;
+}
 
 // Regression coverage for the failure scenarios found in the boss audit.
-const db = vi.hoisted(() => ({
+const db = vi.hoisted((): TestDatabase => ({
   user: { id: 'audit-user' },
-  row: {} as Record<string, any>,
-  writes: [] as Record<string, any>[],
+  row: { id: '', boss_id: '', status: '', started_at: '', created_at: '', duration_days: 30, days_history: [] },
+  writes: [],
   fail: false,
-  beforeUpdate: null as (() => void) | null,
-  hold: null as Promise<void> | null,
+  beforeUpdate: null,
+  hold: null,
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: db.user }) }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), info: vi.fn(), success: vi.fn(), warning: vi.fn() } }));
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: (table: string) => {
-      let patch: Record<string, any> | undefined;
+      let patch: Record<string, unknown> | undefined;
       const filters: Record<string, unknown> = {};
       const execute = async (single = false) => {
         if (patch) {
@@ -35,15 +45,15 @@ vi.mock('@/integrations/supabase/client', () => ({
           return { data: { id: 'battle-one', boss_id: 'audit-boss' }, error: null };
         }
         return { data: table === 'custom_bosses'
-          ? [{ id: 'audit-boss', name: 'Audit', max_fails: 3, duration_days: 30 }]
+          ? [{ id: 'audit-boss', name: 'Audit', difficulty: 'rare', max_fails: 3, duration_days: 30 }]
           : single ? structuredClone(db.row) : [structuredClone(db.row)], error: null };
       };
-      const query: any = {
-        select: () => query,
-        eq: (key: string, value: unknown) => { filters[key] = value; return query; }, or: () => query,
-        abortSignal: () => query,
-        order: () => query,
-        update: (value: Record<string, any>) => { patch = value; return query; },
+      const query = {
+        select() { return this; },
+        eq(key: string, value: unknown) { filters[key] = value; return this; }, or() { return this; },
+        abortSignal() { return this; },
+        order() { return this; },
+        update(value: Record<string, unknown>) { patch = value; return this; },
         maybeSingle: () => execute(true),
         then: (resolve: (value: unknown) => unknown) => Promise.resolve(execute()).then(resolve),
       };
@@ -139,7 +149,7 @@ describe('boss persistence regression protection', () => {
   });
 
   it('accepts numeric day labels stored as strings by legacy or generated campaigns', async () => {
-    db.row.days_history = db.row.days_history.map((day: { day: number }) => ({ ...day, day: String(day.day) }));
+    db.row.days_history = db.row.days_history.map(day => ({ ...day, day: String(day.day) }));
     const { result } = renderHook(() => useBoss(), { wrapper });
     await waitFor(() => expect(result.current.getBattle('audit-boss').status).toBe('active'));
     expect(result.current.getTodayBossAction('audit-boss')?.day).toBe(1);

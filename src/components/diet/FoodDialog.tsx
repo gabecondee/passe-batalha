@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 
 export interface FoodEntry {
   id: string;
-  time: string;
+  time?: string;
   name: string;
   quantity: string;
   kcal: number;
@@ -137,8 +137,8 @@ export function FoodDialog({ open, onOpenChange, onSave, initial, onDelete }: Pr
         fat: Math.max(0, Number(data.fat) || 0),
       }));
       toast.success('Estimativa de IA aplicada');
-    } catch (e: any) {
-      toast.error(e?.message || 'Falha ao estimar com IA');
+    } catch (e: unknown) {
+      toast.error(e instanceof Error && e.message ? e.message : 'Falha ao estimar com IA');
     } finally {
       setAiLoading(false);
     }

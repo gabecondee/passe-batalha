@@ -95,14 +95,25 @@ export default function Diet() {
         .limit(1)
         .maybeSingle();
 
+      if (error) {
+        console.error('Erro ao carregar plano alimentar:', error);
+        return;
+      }
       if (data) {
+        const activity = data.activity;
+        if ((data.gender !== 'homem' && data.gender !== 'mulher')
+          || (activity !== 'sedentario' && activity !== 'leve' && activity !== 'moderado' && activity !== 'intenso')
+          || (data.goal !== 'perder' && data.goal !== 'ganhar' && data.goal !== 'manutencao')) {
+          console.error('Plano alimentar com valores inválidos.');
+          return;
+        }
         setPlan({
-          gender: data.gender as any,
+          gender: data.gender,
           age: data.age,
           height: data.height,
           weight: Number(data.weight),
-          activity: data.activity as any,
-          goal: data.goal as any,
+          activity,
+          goal: data.goal,
         });
       }
     };

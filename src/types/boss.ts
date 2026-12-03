@@ -2,17 +2,17 @@ export type BossDifficulty = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendar
 
 export type AttributeArea = 'Mental' | 'Físico' | 'Espiritual' | 'Profissional' | 'Financeiro';
 
-export interface BossAbility {
+export type BossAbility = {
   name: string;
   description: string;
 }
 
-export interface BossWeakness {
+export type BossWeakness = {
   name: string;
   description: string;
 }
 
-export interface BossRules {
+export type BossRules = {
   penaltyAreas: string[];
   penaltyPoints: number;
   rewardXp: number;
@@ -21,8 +21,8 @@ export interface BossRules {
   maxFails?: number;
 }
 
-export interface BossDayTask {
-  day: number;
+export type BossDayTask = {
+  day: number | string;
   action: string;
 }
 
