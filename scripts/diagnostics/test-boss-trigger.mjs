@@ -1,5 +1,5 @@
 // Integration checks against an isolated in-memory PostgreSQL (PGlite).
-// Usage: node scripts/test-boss-trigger.mjs <path-to-pglite/dist/index.js>
+// Usage: node scripts/diagnostics/test-boss-trigger.mjs <path-to-pglite/dist/index.js>
 // No environment credentials or remote databases are used.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -55,8 +55,8 @@ try {
       with check (user_id = current_setting('request.jwt.claim.sub', true)::uuid);
   `);
   await db.query('insert into public.boss_battles values ($1, $2, $3, $4::jsonb)', [battleId, userId, 'active', JSON.stringify(history)]);
-  const oldMigration = await readFile(new URL('../supabase/migrations/20261013_protect_recorded_boss_days.sql', import.meta.url), 'utf8');
-  const migration = await readFile(new URL('../supabase/migrations/20261015_allow_owner_boss_corrections.sql', import.meta.url), 'utf8');
+  const oldMigration = await readFile(new URL('../../supabase/migrations/20261013_protect_recorded_boss_days.sql', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../../supabase/migrations/20261015_allow_owner_boss_corrections.sql', import.meta.url), 'utf8');
   await db.exec(oldMigration);
   await db.exec(migration);
   await db.exec(migration);

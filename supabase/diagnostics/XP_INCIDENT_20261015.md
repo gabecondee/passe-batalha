@@ -95,7 +95,7 @@ Comandos:
 ```powershell
 npm.cmd test
 npm.cmd run build
-node scripts/test-xp-ledger.mjs .tmp/xp-tools/node_modules/@electric-sql/pglite/dist/index.js
+node scripts/diagnostics/test-xp-ledger.mjs .tmp/xp-tools/node_modules/@electric-sql/pglite/dist/index.js
 ```
 
 PGlite é somente uma dependência temporária local de validação; não entra no bundle nem nas dependências da aplicação.

@@ -1,5 +1,8 @@
 # Funcionalidades Pendentes (Features Roadmap)
 
+> Registro histórico da origem. A geração de chefões já possui implementação
+> ativa; as afirmações abaixo não são um diagnóstico atual nem autorização de deploy.
+
 Este documento registra as funcionalidades que foram temporariamente desativadas ou simplificadas, e que devem ser retomadas no futuro.
 
 ## 1. Geração Dinâmica de Chefões por IA

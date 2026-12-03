@@ -8,12 +8,12 @@ from unittest.mock import Mock, patch
 
 from PIL import Image
 
-spec = importlib.util.spec_from_file_location("migration", Path(__file__).with_name("optimize-supabase-images.py"))
+spec = importlib.util.spec_from_file_location("migration", Path(__file__).resolve().parents[1] / "maintenance/optimize-supabase-images.py")
 migration = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(migration)
 BASE = "https://project.supabase.co"
 OLD = BASE + "/storage/v1/object/public/avatars/user/old.png"
-TEMP_ROOT = Path(__file__).resolve().parents[1] / ".storage-image-optimization/tests"
+TEMP_ROOT = Path(__file__).resolve().parents[2] / ".storage-image-optimization/tests"
 TEMP_ROOT.mkdir(parents=True, exist_ok=True)
 
 

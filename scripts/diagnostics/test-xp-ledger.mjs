@@ -1,5 +1,5 @@
 // Isolated PostgreSQL regression tests; no credentials or production connection.
-// node scripts/test-xp-ledger.mjs <path-to-pglite/dist/index.js>
+// node scripts/diagnostics/test-xp-ledger.mjs <path-to-pglite/dist/index.js>
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -58,7 +58,7 @@ try {
     '{"penaltyAreas":["Espiritual"],"penaltyPoints":500,"rewardAreas":["Mental"],"rewardXp":300}',300,500,'Mental')`);
   await q("insert into boss_battles values ($1,$2,'boss','active')", [battle,user]);
   await q("insert into boss_battles values ('00000000-0000-0000-0000-000000000009',$1,'boss','lost')",[user]);
-  const readonlyProjection=await readFile(new URL('../supabase/diagnostics/xp_before_after_readonly.sql',import.meta.url),'utf8');
+  const readonlyProjection=await readFile(new URL('../../supabase/diagnostics/xp_before_after_readonly.sql',import.meta.url),'utf8');
   await test('read-only before/after works before migration and changes only the Martim projection', async () => {
     const {rows}=await q(readonlyProjection);
     assert.equal(rows.length,3);
@@ -78,7 +78,7 @@ try {
   await test('all-account reconstruction includes profileless accounts and estimates each user independently', async () => {
     const noProfile='00000000-0000-0000-0000-000000000010';
     await q('insert into auth.users(id) values ($1)',[noProfile]);
-    const sql=await readFile(new URL('../supabase/diagnostics/all_users_xp_reconciliation.sql',import.meta.url),'utf8');
+    const sql=await readFile(new URL('../../supabase/diagnostics/all_users_xp_reconciliation.sql',import.meta.url),'utf8');
     const {rows}=await q(sql);
     assert.equal(rows.length,4);
     const current=rows.find(r=>r.user_id===user);
@@ -92,8 +92,8 @@ try {
     assert.equal(missing.xp_antes,null); assert.equal(missing.xp_depois_sugerido,null);
     assert.equal((await q('select xp_physical from profiles where id=$1',[user])).rows[0].xp_physical,0);
   });
-  await db.exec(await readFile(new URL('../supabase/migrations/20261015_atomic_xp_ledger.sql', import.meta.url),'utf8'));
-  const readMigration=await readFile(new URL('../supabase/migrations/20261015_xp_read_consistency.sql', import.meta.url),'utf8');
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261015_atomic_xp_ledger.sql', import.meta.url),'utf8'));
+  const readMigration=await readFile(new URL('../../supabase/migrations/20261015_xp_read_consistency.sql', import.meta.url),'utf8');
   await db.exec(readMigration);
   await db.exec(readMigration);
 
@@ -202,7 +202,7 @@ try {
     assert.equal((await q('select status from boss_battles where id=$1',[id])).rows[0].status,'active');
   });
   await test('the server achievement catalog matches all current application rewards', async () => {
-    const source=await readFile(new URL('../src/data/achievementsData.ts',import.meta.url),'utf8');
+    const source=await readFile(new URL('../../src/data/achievementsData.ts',import.meta.url),'utf8');
     const areas={'Física':'physical','Mental':'mental','Espiritual':'spiritual','Profissional':'professional','Financeira':'financial'};
     const entries=[...source.matchAll(/A\(\{ id: '([^']+)', name: '[^']+'.*?xp: (\d+), area: '([^']+)'/g)];
     assert.equal(entries.length,109);
@@ -211,7 +211,7 @@ try {
       assert.deepEqual(row,{area:areas[area],xp:Number(xp)});
     }
   });
-  const repair=await readFile(new URL('../supabase/maintenance/martim_recovery_preview.sql',import.meta.url),'utf8');
+  const repair=await readFile(new URL('../../supabase/maintenance/martim_recovery_preview.sql',import.meta.url),'utf8');
   const total=async()=>Number((await q('select xp_physical+xp_mental+xp_spiritual+xp_professional+xp_financial as total from profiles where id=$1',[martim])).rows[0].total);
   await test('Martim activity reconstruction previews 2490 XP and rolls back completely', async () => {
     const results=await db.exec(repair);
@@ -231,7 +231,7 @@ try {
     assert.equal(Number(after.xp_total),10000); assert.equal(after.nivel_calculado,20);
     assert.equal(await total(),200);
   });
-  const updatedRepair=await readFile(new URL('../supabase/maintenance/martim_restore_10256.sql',import.meta.url),'utf8');
+  const updatedRepair=await readFile(new URL('../../supabase/maintenance/martim_restore_10256.sql',import.meta.url),'utf8');
   await test('updated 10256 plan restores level 20 directly when no prior compensation exists',async()=>{
     const results=await db.exec(updatedRepair.replace(/COMMIT;\s*$/,'ROLLBACK;'));
     const after=results.flatMap(r=>r.rows).find(r=>r.etapa==='DEPOIS');
@@ -240,7 +240,7 @@ try {
   });
   await test('approved repair commits once and preserves progress earned after migration', async () => {
     await q("select record_xp_event($1,'mental','test_new_activity','1',20)",[martim]);
-    const commit=await readFile(new URL('../supabase/maintenance/martim_restore_10000.sql',import.meta.url),'utf8');
+    const commit=await readFile(new URL('../../supabase/maintenance/martim_restore_10000.sql',import.meta.url),'utf8');
     await db.exec(commit);
     assert.equal(await total(),10020);
     await db.exec(commit);
@@ -280,7 +280,7 @@ try {
     assert.equal((await q("select amount from xp_events where user_id=$1 and source_id='00000000-0000-0000-0000-000000000021:2026-10-15'",[other])).rows[0].amount,5);
   });
   await test('the read-only production check verifies installation, permissions and all ledger balances',async()=>{
-    const sql=await readFile(new URL('../supabase/diagnostics/xp_installation_check.sql',import.meta.url),'utf8');
+    const sql=await readFile(new URL('../../supabase/diagnostics/xp_installation_check.sql',import.meta.url),'utf8');
     const results=await db.exec(sql);
     assert.equal(results[0].rows.length,6);
     assert.ok(results[0].rows.every(row=>row.instalado_habilitado));

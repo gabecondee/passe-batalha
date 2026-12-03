@@ -18,7 +18,7 @@ try {
     const bosses = await response.json();
     console.log(JSON.stringify({ publiclyVisibleBosses: bosses.length }));
     if (!bosses.length) {
-      const source = readFileSync(new URL('../src/data/bossData.ts', import.meta.url), 'utf8');
+      const source = readFileSync(new URL('../../src/data/bossData.ts', import.meta.url), 'utf8');
       const tasks = [...source.matchAll(/\{ day: (\d+), action: '((?:\\.|[^'])*)' \}/g)]
         .slice(0, 30).map(match => ({ day: Number(match[1]), action: match[2] }));
       bosses.push({ id: 'local-campaign-sample', daily_tasks: tasks });

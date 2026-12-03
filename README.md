@@ -38,9 +38,10 @@ supabase/
   maintenance/            reparos e recuperação administrativa
   legacy/schemas/         26 SQLs históricos preservados
   baseline-candidate/     candidata fora do fluxo ativo, ainda não validada
-scripts/                  diagnósticos, otimização, backup e testes administrativos
+scripts/
+  diagnostics/            consultas e testes isolados
+  maintenance/            otimização, backups e reparos (não executar em produção)
 docs/                     procedimentos e relatórios históricos
-files/                    imagens de origem; finalidade ainda em revisão
 ```
 
 Há acessos ao Supabase em hooks, contextos, páginas e serviços. A progressão
@@ -62,13 +63,14 @@ O Vite usa a porta `8080`. Utilize um projeto Supabase de desenvolvimento com
 schema compatível e uma conta de teste. Instalar as dependências não prepara o
 banco, publica funções ou configura integrações.
 
-O repositório mantém `package-lock.json`, `bun.lock` e `bun.lockb`. Os comandos
-documentados usam npm; remover lockfiles alternativos depende de confirmar o
-processo de instalação e deploy dos ambientes.
+O gerenciador oficial é **npm**, com `package-lock.json`. Os lockfiles Bun da
+origem foram removidos após confirmar o fluxo npm e uma instalação limpa isolada.
+Não adicionar lockfiles de outros gerenciadores. Regras para agentes: [AGENTS.md](AGENTS.md).
 
 ### Variáveis de ambiente
 
-Configure no `.env.local`, ignorado pelo Git, sem versionar valores:
+Copie `.env.example` para `.env.local` e preencha os valores de desenvolvimento.
+O arquivo local é ignorado pelo Git; nunca versionar seus valores:
 
 | Variável | Uso |
 | --- | --- |
@@ -148,8 +150,8 @@ Procedimentos específicos:
 
 - [Deploy estático e recarregamento das rotas](docs/hostinger-spa-deploy.md).
 - [Configuração da integração Google Agenda](docs/google-calendar-setup.md).
-- [Otimização e backup de imagens](scripts/OPTIMIZE_SUPABASE_IMAGES.md).
-- [Publicação da otimização](scripts/IMAGE_OPTIMIZATION_ROLLOUT.md).
+- [Otimização e backup de imagens](docs/optimize-supabase-images.md).
+- [Publicação da otimização](docs/image-optimization-rollout.md).
 
 ## Supabase: organização e limites conhecidos
 
@@ -171,8 +173,10 @@ Migrations e SQLs foram preservados nesta higienização.
 - Há avisos de hooks e erros de lint pendentes; não corrigi-los automaticamente
   sem analisar efeitos sobre comportamento.
 - O build alerta sobre a ordem do `@import` das fontes e chunks grandes.
-- Há componentes candidatos à investigação, imagens duplicadas e originais
-  necessários para regeneração. Ausência de import não autoriza exclusão.
+- Os módulos abandonados confirmados foram removidos. Restam declarações locais
+  em revisão e originais necessários à regeneração em `src/assets`; o original
+  sem consumidor identificado fica em `src/assets/originals`. Ausência de import
+  isoladamente não autoriza exclusão. URLs de `public` foram preservadas.
 - `/onboarding-preview` está ativa, apesar do comentário “Dev-only”.
 - Pagamentos, OAuth real, geração paga e fluxos autenticados exigem validação
   própria em ambiente seguro; testes locais não comprovam o deploy remoto.
@@ -181,8 +185,8 @@ Migrations e SQLs foram preservados nesta higienização.
 [auditoria inicial dos golpes](docs/auditoria-golpes-boss.md),
 [investigação de outubro](docs/investigacao-boss-20261015.md) e
 [medição de egress](docs/egress-audit-2026-10-17.md) são registros históricos,
-não descrições completas do estado atual. `features-pendentes.md` e
-`.lovable/plan.md` são anotações de planejamento, não requisitos confirmados.
+não descrições completas do estado atual. `docs/features-pendentes.md` e
+`docs/legacy-lovable-plan.md` são anotações de planejamento, não requisitos confirmados.
 
 Os demais documentos descrevem intervenções ou procedimentos específicos;
 suas instruções SQL não autorizam reaplicação. Consulte o

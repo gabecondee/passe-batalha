@@ -37,3 +37,6 @@ __pycache__/
 
 # Local Supabase project-link metadata (keep local copies).
 /supabase/.temp/
+
+# Private incident fixtures and isolated local tools.
+/.tmp/

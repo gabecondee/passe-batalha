@@ -1,5 +1,8 @@
 # Auditoria de Integração — Passe de Batalha
 
+> Plano histórico do Lovable, preservado para contexto. Não é configuração ativa
+> nem especificação atual; vários hooks e fluxos citados foram substituídos.
+
 Objetivo: garantir que XP, Fragmentos, Skills, Missões, Agenda, Diário, Dieta, Treinos, Finanças, Conquistas, Ranking, Inventário, Dashboard e Estatísticas funcionem como um único ecossistema reativo, sem quebrar a identidade visual nem a lógica de negócio.
 
 ## Fase 1 — Mapeamento (somente leitura)

@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 
 const envFile = process.argv[2];
 const sampleGet = process.argv.includes('--sample-get');
-if (!envFile) throw new Error('Usage: node scripts/audit-storage-egress.mjs PRIVATE_ENV_FILE');
+if (!envFile) throw new Error('Usage: node scripts/diagnostics/audit-storage-egress.mjs PRIVATE_ENV_FILE');
 const { parsed: env, error: envError } = config({ path: envFile, quiet: true });
 if (envError || !env?.SUPABASE_URL || !env?.SUPABASE_SERVICE_ROLE_KEY) {
   throw new Error('The file must contain SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY');

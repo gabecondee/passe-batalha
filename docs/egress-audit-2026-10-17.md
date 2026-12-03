@@ -74,8 +74,8 @@ As otimizações reduzem transferências futuras e não descontam o consumo pass
 ## Repetir a conferência de imagens
 
 ```powershell
-node scripts/audit-storage-egress.mjs .env.storage-production
-node scripts/audit-storage-egress.mjs .env.storage-production --sample-get
+node scripts/diagnostics/audit-storage-egress.mjs .env.storage-production
+node scripts/diagnostics/audit-storage-egress.mjs .env.storage-production --sample-get
 ```
 
 A rotina padrão consulta referências e HEAD. A opção adicional confere os

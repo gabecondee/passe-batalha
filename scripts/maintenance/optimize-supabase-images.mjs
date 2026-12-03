@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const args = process.argv.slice(2);
 const envIndex = args.indexOf('--env-file');
 if (envIndex !== -1) {
@@ -16,8 +16,8 @@ if (envIndex !== -1) {
   }
   args.splice(envIndex, 2);
 } else {
-  config({ path: fileURLToPath(new URL('../.env.local', import.meta.url)), quiet: true });
-  config({ path: fileURLToPath(new URL('../.env', import.meta.url)), quiet: true });
+  config({ path: fileURLToPath(new URL('../../.env.local', import.meta.url)), quiet: true });
+  config({ path: fileURLToPath(new URL('../../.env', import.meta.url)), quiet: true });
 }
 const result = spawnSync(process.env.PYTHON_EXECUTABLE || 'python', [
   fileURLToPath(new URL('./optimize-supabase-images.py', import.meta.url)),

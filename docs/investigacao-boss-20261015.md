@@ -47,7 +47,7 @@ Recomendação de próxima mudança estrutural: registrar golpes e normalizar di
 
 - Os três testes novos falharam antes das mudanças e passaram depois: horário legado bloqueando dia atual, timestamp inválido causando crash, dia numérico em texto impedindo ação.
 - 13 testes dos bosses passaram após as mudanças (Supabase simulado).
-- O script `scripts/audit-boss-requests.mjs` faz somente GET e não imprime credenciais/históricos privados. O acesso público retornou HTTP 200, sem bosses visíveis. Não permite concluir que o banco está vazio nem que a proteção está aplicada.
+- O script `scripts/diagnostics/audit-boss-requests.mjs` faz somente GET e não imprime credenciais/históricos privados. O acesso público retornou HTTP 200, sem bosses visíveis. Não permite concluir que o banco está vazio nem que a proteção está aplicada.
 - Um GET para um ID inexistente com amostra de 30 tarefas locais e filtro JSON codificado com 5.799 bytes retornou 200. Não foi reproduzida rejeição por tamanho de URL nessa amostra; ela não cobre campanhas personalizadas maiores.
 
 ## Resultados de produção fornecidos pelo usuário

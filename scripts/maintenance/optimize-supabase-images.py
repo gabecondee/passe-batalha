@@ -1,7 +1,7 @@
 """Batch-optimize referenced public Storage images; preview by default.
 
 Requires Python + Pillow and server-side SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY.
-See scripts/OPTIMIZE_SUPABASE_IMAGES.md before applying a batch.
+See docs/optimize-supabase-images.md before applying a batch.
 """
 import argparse
 import hashlib
@@ -222,7 +222,7 @@ def main():
     if args.source_backup:
         api.use_backup(args.source_backup)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    path = args.report or Path(__file__).resolve().parents[1] / ".storage-image-optimization" / (timestamp + ".json")
+    path = args.report or Path(__file__).resolve().parents[2] / ".storage-image-optimization" / (timestamp + ".json")
     if path.exists():
         parser.error("Report already exists; use a new report path to preserve recovery history")
     report = {"project": api.base, "apply": args.apply, "user_id": args.user_id, "entries": [], "errors": []}

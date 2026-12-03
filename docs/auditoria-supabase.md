@@ -13,7 +13,7 @@ O repositório não demonstra uma instalação reprodutível: estruturas fundame
 
 ## 2. Ambientes identificados
 
-supabase/config.toml identifica o projeto rxkppgpujtxluqyygbvk, consistente com os identificadores locais examinados na auditoria anterior. Essa vinculação não comprova qual ambiente está publicado. Há referências documentais a produção e desenvolvimento em docs/hostinger-spa-deploy.md e scripts/IMAGE_OPTIMIZATION_ROLLOUT.md; não há inventário confirmado de homologação. A versão real do PostgreSQL não foi obtida. Nenhum valor de credencial foi reproduzido.
+supabase/config.toml identifica o projeto rxkppgpujtxluqyygbvk, consistente com os identificadores locais examinados na auditoria anterior. Essa vinculação não comprova qual ambiente está publicado. Há referências documentais a produção e desenvolvimento em docs/hostinger-spa-deploy.md e docs/image-optimization-rollout.md; não há inventário confirmado de homologação. A versão real do PostgreSQL não foi obtida. Nenhum valor de credencial foi reproduzido.
 
 ## 3. Ferramentas disponíveis
 
@@ -199,7 +199,7 @@ supabase/config.toml; README.md operacional curto; migrations/ para evolução e
 
 ## 14. Mapa de alterações propostas
 
-Os destinos individuais constam no inventário. Nenhuma migration recebe novo nome nesta proposta inicial. SQLs de raiz são candidatos a legacy, somente depois de identificar quais devem compor a futura baseline. Consultas DO ou que criem objetos temporários exigem revisão antes de permanecer em diagnostics. Em movimentações futuras atualizar scripts/test-xp-ledger.mjs, scripts/test-boss-trigger.mjs, o teste local de recuperação, docs e procedimentos que leem caminhos SQL literalmente. Repetir busca por nome completo em scripts e documentos antes de cada movimentação.
+Os destinos individuais constam no inventário. Nenhuma migration recebe novo nome nesta proposta inicial. SQLs de raiz são candidatos a legacy, somente depois de identificar quais devem compor a futura baseline. Consultas DO ou que criem objetos temporários exigem revisão antes de permanecer em diagnostics. Em movimentações futuras atualizar scripts/diagnostics/test-xp-ledger.mjs, scripts/diagnostics/test-boss-trigger.mjs, o teste local de recuperação, docs e procedimentos que leem caminhos SQL literalmente. Repetir busca por nome completo em scripts e documentos antes de cada movimentação.
 
 Futuras migrations: YYYYMMDDHHMMSS_descricao_em_snake_case.sql, identificador único, criado pelo mecanismo oficial. Nomes existentes dependem de análise por ambiente, não de ordenação alfabética isolada.
 

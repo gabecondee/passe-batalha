@@ -14,7 +14,7 @@
    O frontend converte o retrato para WebP antes de enviá-lo ao Storage.
 3. Validar uma geração de avatar e uma de chefão, uma edição de foto do perfil,
    o recarregamento da página e a foto exibida no ranking.
-4. Compactar os arquivos antigos seguindo `OPTIMIZE_SUPABASE_IMAGES.md`, começando
+4. Compactar os arquivos antigos seguindo `optimize-supabase-images.md`, começando
    por uma simulação e um lote pequeno no projeto correto. Preservar os relatórios
    privados e os originais até conferir os links no aplicativo.
 

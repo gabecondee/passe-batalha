@@ -30,6 +30,6 @@ Continuar restringindo correções ao ID da batalha, ID do usuário e dia deseja
 
 ## Validação local
 
-O script `scripts/test-boss-trigger.mjs` executa a migration em um PostgreSQL em memória com papéis, RLS e trigger reais via PGlite. Os 11 testes passaram: preservação do histórico, invocação com o papel correto, bloqueio de sobrescrita/remoção/duplicação pelo app, gravação de dias pendentes, correção direta por postgres e rejeição de tentativa de simular a exceção por campos de JWT. Nenhuma conexão com produção foi usada.
+O script `scripts/diagnostics/test-boss-trigger.mjs` executa a migration em um PostgreSQL em memória com papéis, RLS e trigger reais via PGlite. Os 11 testes passaram: preservação do histórico, invocação com o papel correto, bloqueio de sobrescrita/remoção/duplicação pelo app, gravação de dias pendentes, correção direta por postgres e rejeição de tentativa de simular a exceção por campos de JWT. Nenhuma conexão com produção foi usada.
 
 Para repetir, instalar `@electric-sql/pglite` em um diretório temporário e executar o script com o caminho absoluto para `node_modules/@electric-sql/pglite/dist/index.js` como argumento. A dependência não foi adicionada ao app.

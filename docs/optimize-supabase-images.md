@@ -40,7 +40,7 @@ Ao informar `--env-file`, o executor exige URL e credencial nesse arquivo e não
 carrega `.env` ou `.env.local`:
 
 ```powershell
-node scripts/optimize-supabase-images.mjs --env-file .env.storage-production --table profiles --limit 3
+node scripts/maintenance/optimize-supabase-images.mjs --env-file .env.storage-production --table profiles --limit 3
 ```
 
 Esse comando apenas simula; não acrescentar `--apply` antes de conferir o relatório.
@@ -48,7 +48,7 @@ Esse comando apenas simula; não acrescentar `--apply` antes de conferir o relat
 ## Backup completo das imagens antes da migração
 
 ```powershell
-node scripts/backup-supabase-images.mjs .env.storage-production
+node scripts/maintenance/backup-supabase-images.mjs .env.storage-production
 ```
 
 O utilitário está restrito ao projeto de produção deste app e só lê o Supabase.
@@ -62,7 +62,7 @@ Para reutilizar os originais desse backup durante a migração e evitar outro
 download dos mesmos arquivos, acrescente:
 
 ```powershell
-node scripts/optimize-supabase-images.mjs --env-file .env.storage-production --table profiles --limit 10 --source-backup .storage-image-optimization/production-backup-DATA --apply
+node scripts/maintenance/optimize-supabase-images.mjs --env-file .env.storage-production --table profiles --limit 10 --source-backup .storage-image-optimization/production-backup-DATA --apply
 ```
 
 Use o caminho real criado pelo backup. O executor exige um manifesto completo
@@ -74,8 +74,8 @@ dele; os relatórios de cada lote continuam sendo necessários para recuperaçã
 Para um piloto restrito à sua conta, obtenha o ID do seu usuário no painel e use:
 
 ```powershell
-node scripts/optimize-supabase-images.mjs --table profiles --user-id SEU_USER_ID --limit 1
-node scripts/optimize-supabase-images.mjs --table profiles --user-id SEU_USER_ID --limit 1 --apply
+node scripts/maintenance/optimize-supabase-images.mjs --table profiles --user-id SEU_USER_ID --limit 1
+node scripts/maintenance/optimize-supabase-images.mjs --table profiles --user-id SEU_USER_ID --limit 1 --apply
 ```
 
 O primeiro comando apenas mede; o segundo altera somente o avatar desse perfil.
@@ -88,7 +88,7 @@ Primeiro examine um lote pequeno. A simulação baixa e comprime imagens para me
 a economia, mas não faz upload e não escreve no banco:
 
 ```powershell
-node scripts/optimize-supabase-images.mjs --table profiles --limit 3
+node scripts/maintenance/optimize-supabase-images.mjs --table profiles --limit 3
 ```
 
 O resultado mostra quantas imagens seriam alteradas e os tamanhos antes/depois.
@@ -98,9 +98,9 @@ Ele contém links antigos e novos para recuperação; preserve-o em local privad
 Para aplicar um lote:
 
 ```powershell
-node scripts/optimize-supabase-images.mjs --table profiles --limit 10 --apply
-node scripts/optimize-supabase-images.mjs --table custom_bosses --limit 10 --apply
-node scripts/optimize-supabase-images.mjs --table shop_items --limit 10 --apply
+node scripts/maintenance/optimize-supabase-images.mjs --table profiles --limit 10 --apply
+node scripts/maintenance/optimize-supabase-images.mjs --table custom_bosses --limit 10 --apply
+node scripts/maintenance/optimize-supabase-images.mjs --table shop_items --limit 10 --apply
 ```
 
 O script verifica os primeiros 1000 registros por padrão. `--max-scan` aumenta
