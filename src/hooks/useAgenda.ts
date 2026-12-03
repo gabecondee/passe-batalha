@@ -93,7 +93,7 @@ export function useAgenda() {
   currentUser.current = user?.id;
   const pendingWorkouts = useRef(new Map<string, string>());
   const savingWorkout = useRef(false);
-  const { missions } = useGame();
+  useGame();
   const { plan: trainingPlan } = useTraining();
   
   const [manualEvents, setManualEvents] = useState<AgendaEvent[]>([]);
@@ -281,7 +281,7 @@ export function useAgenda() {
 
       const current = trainingLogs[parsed.day];
       if (current?.status === 'success') return;
-      const nextStatus: TrainingAgendaStatus = current?.status === 'success' ? 'early-end' : 'success';
+      const nextStatus = 'success';
       const details = {
         day: parsed.day,
         status: nextStatus,
@@ -301,13 +301,13 @@ export function useAgenda() {
 
       if (savingWorkout.current) return;
       const key = `${user.id}:${parsed.date}:${parsed.day}`;
-      const id = current?.id || pendingWorkouts.current.get(key) || crypto.randomUUID();
-      pendingWorkouts.current.set(key, id);
+      const workoutId = current?.id || pendingWorkouts.current.get(key) || crypto.randomUUID();
+      pendingWorkouts.current.set(key, workoutId);
       savingWorkout.current = true;
       try {
-        await confirmWorkout({ id, userId: user.id, date: parsed.date, status: nextStatus, details });
+        await confirmWorkout({ id: workoutId, userId: user.id, date: parsed.date, status: nextStatus, details });
         if (currentUser.current !== user.id) return;
-        setTrainingLogs(prev => ({ ...prev, [parsed.day]: { id, status: nextStatus } }));
+        setTrainingLogs(prev => ({ ...prev, [parsed.day]: { id: workoutId, status: nextStatus } }));
         emit({ type: 'workout:changed', userId: user.id, day: parsed.day, status: nextStatus });
         emit({ type: 'workout:completed', userId: user.id, day: parsed.day, total: 0 });
       } catch {
