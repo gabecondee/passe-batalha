@@ -14,7 +14,7 @@ let handler;
 let uploads = [];
 let uploadError = null;
 let aiCalls = 0;
-const fixture = await readFile('src/assets/muscles/chest.png');
+const fixture = await readFile(new URL('../../src/assets/originals/muscles/chest.png', import.meta.url));
 let generated = fixture;
 let generationStatus = 200;
 let generationCalls = 0;

@@ -8,6 +8,9 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / "src/assets"
+PUBLIC = ROOT / "public"
+SOURCE_EXTENSIONS = (".png", ".jpg", ".jpeg")
 source_files = list((ROOT / "src").rglob("*.tsx")) + list((ROOT / "src").rglob("*.ts"))
 replacements = {}
 report = []
@@ -27,47 +30,58 @@ def encode(source, limit):
         return data
 
 
-# Include existing WebP imports so rerunning also regenerates their derivatives.
+def find_original(asset):
+    if asset.suffix in SOURCE_EXTENSIONS:
+        return ASSETS / asset
+    if asset.suffix != ".webp":
+        return None
+
+    base = PUBLIC / "images/bosses" if asset.name.startswith("boss-") else ASSETS / "originals"
+    return next((base / asset.with_suffix(ext) for ext in SOURCE_EXTENSIONS
+                 if (base / asset.with_suffix(ext)).is_file()), None)
+
+
+# Keep the derivative beside the import; originals live in their canonical directories.
 for file in source_files:
     content = file.read_text(encoding="utf-8")
     for binding, asset in re.findall(r"import\s+(\w+)\s+from\s+['\"]@/assets/([^'\"]+)['\"]", content):
         if len(re.findall(r"\b" + re.escape(binding) + r"\b", content)) < 2:
             continue
-        path = ROOT / "src/assets" / asset
-        if path.suffix.lower() == ".webp":
-            path = next((path.with_suffix(ext) for ext in [".png", ".jpg", ".jpeg"]
-                         if path.with_suffix(ext).exists()), path)
-        if path.suffix.lower() not in {".png", ".jpg", ".jpeg"} or path.stat().st_size < 25000:
+        relative = Path(asset)
+        original = find_original(relative)
+        if original is None or original.stat().st_size < 25000:
             continue
-        replacements["@/assets/" + path.relative_to(ROOT / "src/assets").as_posix()] = path
+        replacements[relative] = original
 
-for asset, path in replacements.items():
-    limit = 256 if path.parent.name == "muscles" else 512 if path.stem == "npc-guide" else 768 if path.stem == "mochila" else 1024
-    data = encode(path, limit)
-    if len(data) >= path.stat().st_size:
+for asset, original in replacements.items():
+    limit = 256 if asset.parent.name == "muscles" else 1024
+    data = encode(original, limit)
+    if len(data) >= original.stat().st_size:
         continue
-    path.with_suffix(".webp").write_bytes(data)
+    derivative = asset.with_suffix(".webp")
+    (ASSETS / derivative).write_bytes(data)
+    if asset == derivative:
+        continue
     for file in source_files:
         content = file.read_text(encoding="utf-8")
-        updated = content.replace(asset + "'", str(Path(asset).with_suffix(".webp")).replace("\\", "/") + "'")
-        updated = updated.replace(asset + '"', str(Path(asset).with_suffix(".webp")).replace("\\", "/") + '"')
+        updated = content.replace(f"@/assets/{asset.as_posix()}'", f"@/assets/{derivative.as_posix()}'")
+        updated = updated.replace(f'@/assets/{asset.as_posix()}"', f'@/assets/{derivative.as_posix()}"')
         if updated != content:
             file.write_text(updated, encoding="utf-8", newline="\n")
 
 # Preserve old public URLs for existing clients and records, and map them to
 # immutable, content-versioned URLs in the current app without database edits.
 manifest = {}
-public = ROOT / "public"
-paths = [public / "mochila.png"] + sorted((public / "images").rglob("*"))
-target = public / "images/optimized"
+paths = [PUBLIC / "mochila.png"] + sorted((PUBLIC / "images").rglob("*"))
+target = PUBLIC / "images/optimized"
 target.mkdir(parents=True, exist_ok=True)
 for path in paths:
-    if path.suffix.lower() not in {".png", ".jpg", ".jpeg"}:
+    if path.suffix.lower() not in SOURCE_EXTENSIONS:
         continue
     data = encode(path, 768)
     name = f"{path.stem}-{hashlib.sha256(data).hexdigest()[:12]}.webp"
     (target / name).write_bytes(data)
-    manifest["/" + path.relative_to(public).as_posix()] = "/images/optimized/" + name
+    manifest["/" + path.relative_to(PUBLIC).as_posix()] = "/images/optimized/" + name
 (ROOT / "src/lib/localImageManifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 (ROOT / "tmp").mkdir(exist_ok=True)
 (ROOT / "tmp/image-optimization-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
