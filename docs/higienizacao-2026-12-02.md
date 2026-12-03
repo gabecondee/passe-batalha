@@ -181,3 +181,213 @@ merge ou deploy. A árvore de trabalho mantém as alterações locais anteriores
 - Detalhes das verificações, hashes e cópias privadas ficam na pasta local ignorada
   `.hygiene-recovery.local`. Ela pode conter informações administrativas e não
   deve ser adicionada ao Git ou compartilhada como documentação pública.
+
+
+## Higienização geral executada após a organização do Supabase
+
+Esta seção registra o estado posterior e substitui as pendências de limpeza já
+resolvidas nas seções anteriores. Não houve acesso remoto, push, merge ou deploy.
+
+- Gerenciador oficial: npm. Os lockfiles Bun só tinham histórico inicial de julho;
+  a instalação local, documentação e comandos usam npm, e o deploy estático publica
+  artefatos. Não foi encontrado pipeline Bun. package-lock.json foi atualizado por
+  npm uninstall; nenhuma versão dos pacotes mantidos foi alterada.
+- Scripts separados em diagnostics/maintenance, preservando executores úteis e
+  corrigindo profundidade de caminhos relativos em Node/Python. Documentos de
+  imagens e planos históricos foram transferidos para docs.
+- Removidos test-base64.ts e test-deno.ts: experimentos de rede/import remoto sem
+  consumidores e fora da suíte oficial, substituídos pelos testes das funções reais.
+- 61 módulos sem consumidores operacionais foram removidos, incluindo 55 arquivos de
+  componentes, três páginas, hook legado e contratos/reexport legados. Verificação
+  combinou grafo a partir do app, testes, configs e scripts, rotas explícitas, ausência
+  de descoberta dinâmica e busca exata de referências por string. bossData e
+  storageImageCache foram preservados por seus consumidores indiretos.
+- Nove imagens em files eram cópias exatas (8.35 MiB) de arquivos canônicos
+  preservados. O original único hakim.png foi movido a src/assets/originals.
+  Os 14 metadados .asset.json sem consumidores também foram retirados.
+  Nenhum recurso público, original necessário ao otimizador ou objeto Storage
+  foi excluído. O inventário de imagens passa de 119 para 110.
+- Adicionados AGENTS.md e .env.example sanitizado, sem valores reais.
+
+### Decisão sobre os itens da raiz
+
+| Item anterior | Ação e justificativa |
+| --- | --- |
+| .lovable/ | Plano preservado em docs/legacy-lovable-plan.md; pasta vazia removida. lovable-tagger permanece porque participa do Vite em desenvolvimento. |
+| .npm-cache/ | Cache regenerável removido fisicamente após instalação limpa; aproximadamente 295 MiB. A CLI administrativa pode ser obtida novamente em cache isolado. |
+| .tmp/ | Mantida e ignorada: fixtures privadas de incidentes e runtime isolado PGlite usado nos testes; não é descartável integralmente. |
+| .storage-image-optimization/ | Preservada e ignorada: manifestos, arquivos de referência e recuperação de imagens. Pasta de teste vazia removida. Sem destino externo aprovado, não transferir nem excluir backups. |
+| .hygiene-recovery.local/ | Preservada e ignorada: snapshots, hashes e recuperação das alterações locais. Logs de validação mantidos; instalação limpa temporária descartada após passar. |
+| bun.lock, bun.lockb | Removidos; npm é o gerenciador escolhido e validado por instalação limpa. |
+| check-rusthur.ts | scripts/diagnostics/check-latest-bosses.ts; nome identifica finalidade, não pessoa. Não executado contra produção. |
+| fix-boss-images.ts | scripts/maintenance/set-default-boss-images.ts; operação administrativa preservada, não executada. |
+| test-base64.ts, test-deno.ts | Experimentos obsoletos removidos, com cópia privada e recuperação pelo Git. |
+| test-db.mjs | scripts/diagnostics/check-ranking.mjs; consulta manual preservada, não executada. |
+| features-pendentes.md | docs/features-pendentes.md, explicitamente histórico/desatualizado. |
+| files/ | Nove duplicatas removidas, original único preservado em src/assets/originals; pasta vazia removida. |
+| dev-dist/ | Saída PWA ignorada; cópia anterior preservada antes de remover a saída. Pode ser recriada pelas ferramentas de desenvolvimento em execução. |
+| dist/ | Build regenerável removido da raiz após cópia privada conferida; builds de validação foram direcionados a pastas isoladas. |
+| vercel.json | Mantido: configura rewrites/headers reais para hospedagem alternativa; não há comprovação de abandono de todos os consumidores. |
+
+### Validação
+
+| Verificação | Antes desta etapa | Depois |
+| --- | --- | --- |
+| Build | Passou | Passou |
+| Vitest | 124 / 25 arquivos | 124 / 25 arquivos |
+| ESLint erros / avisos | 44 / 19 | 42 / 14 |
+| TypeScript app / config | 403 / 0 | 403 / 0 |
+| Declarações não utilizadas | 27 | 26 |
+
+Instalação isolada npm ci: passou, com 754 pacotes instalados. Build e Vitest
+nessa cópia limpa passaram usando configuração fictícia, sem chaves de produção.
+Avisos de depreciação/install scripts do npm foram registrados, sem atualizar
+versões para resolvê-los. npm ls retornou sucesso. Comparação de diagnósticos por
+arquivo/regra/mensagem, normalizando caminhos movidos: nenhum diagnóstico novo.
+
+Testes adicionais: 11 PostgreSQL de golpes, 32 de XP e sete de recuperação passaram
+com PGlite em memória; 22 testes Python do otimizador passaram; contrato de geração
+de chefões passou com fetch simulado, gerando seu módulo apenas em pasta privada.
+Nenhum script administrativo ou SQL histórico foi executado contra produção.
+
+CSS caiu de 191931 para 149039 bytes. As 433 classes retiradas não correspondem
+a tokens estáticos do código mantido, e nenhuma declaração de regra sobrevivente
+mudou na comparação de CSS. Não foi realizada inspeção visual em navegador nem
+validação de pagamentos, OAuth, APIs pagas ou fluxos autenticados reais.
+
+Cópias anteriores de dist/dev-dist foram verificadas por hash e preservadas antes
+da limpeza; não são contadas como espaço líquido recuperado. Foram descartados
+309294309 bytes de cache npm antigo e 20462 bytes de bytecode Python. A instalação
+isolada criada para esta etapa, de 351422948 bytes, também foi descartada após
+a validação; esse último valor não representa ganho contra o estado inicial.
+Backups privados continuam ocupando espaço deliberadamente.
+
+### Inventário das remoções de código e metadados
+
+<details><summary>Arquivos removidos nesta etapa</summary>
+
+- `src/components/NavLink.tsx`
+- `src/components/achievements/AchievementCard.tsx`
+- `src/components/achievements/AchievementsSection.tsx`
+- `src/components/bosses/BossCard.tsx`
+- `src/components/dashboard/AttributeCard.tsx`
+- `src/components/dashboard/MissionPreview.tsx`
+- `src/components/dashboard/StreakSeal.tsx`
+- `src/components/inventory/CategoryDetailDialog.tsx`
+- `src/components/inventory/CategoryGrid.tsx`
+- `src/components/inventory/InventoryHero.tsx`
+- `src/components/inventory/InventoryItem.tsx`
+- `src/components/inventory/InventoryTabs.tsx`
+- `src/components/inventory/ItemsGrid.tsx`
+- `src/components/missions/AreaCard.tsx`
+- `src/components/missions/MissionCard.tsx`
+- `src/components/missions/MissionEvolutionChart.tsx`
+- `src/components/npc/DialogueBubble.tsx`
+- `src/components/npc/NpcGuide.tsx`
+- `src/components/ranking/RankingTable.tsx`
+- `src/components/skills/SkillNode.tsx`
+- `src/components/skills/SkillTree.tsx`
+- `src/components/ui/FloatingXp.tsx`
+- `src/components/ui/LightningBackground.tsx`
+- `src/components/ui/StatGauge.tsx`
+- `src/components/ui/accordion.tsx`
+- `src/components/ui/alert.tsx`
+- `src/components/ui/aspect-ratio.tsx`
+- `src/components/ui/avatar.tsx`
+- `src/components/ui/badge.tsx`
+- `src/components/ui/breadcrumb.tsx`
+- `src/components/ui/card.tsx`
+- `src/components/ui/carousel.tsx`
+- `src/components/ui/chart.tsx`
+- `src/components/ui/collapsible.tsx`
+- `src/components/ui/command.tsx`
+- `src/components/ui/context-menu.tsx`
+- `src/components/ui/drawer.tsx`
+- `src/components/ui/dropdown-menu.tsx`
+- `src/components/ui/form.tsx`
+- `src/components/ui/hover-card.tsx`
+- `src/components/ui/input-otp.tsx`
+- `src/components/ui/menubar.tsx`
+- `src/components/ui/navigation-menu.tsx`
+- `src/components/ui/pagination.tsx`
+- `src/components/ui/progress.tsx`
+- `src/components/ui/radio-group.tsx`
+- `src/components/ui/resizable.tsx`
+- `src/components/ui/separator.tsx`
+- `src/components/ui/sheet.tsx`
+- `src/components/ui/sidebar.tsx`
+- `src/components/ui/skeleton.tsx`
+- `src/components/ui/switch.tsx`
+- `src/components/ui/table.tsx`
+- `src/components/ui/toggle-group.tsx`
+- `src/components/ui/toggle.tsx`
+- `src/components/ui/use-toast.ts`
+- `src/hooks/use-mobile.tsx`
+- `src/pages/Paywall.tsx`
+- `src/pages/Settings.tsx`
+- `src/pages/settings/DataSettings.tsx`
+- `src/types/achievements.ts`
+- `src/assets/hakim-01.png.asset.json`
+- `src/assets/hakim-02.png.asset.json`
+- `src/assets/hakim-03-v2.png.asset.json`
+- `src/assets/hakim-03.png.asset.json`
+- `src/assets/hakim-owl-runes.png.asset.json`
+- `src/assets/hakim-summary-owl.png.asset.json`
+- `src/assets/mochila.png.asset.json`
+- `src/assets/passe-batalha-logo.png.asset.json`
+- `src/assets/shop/bloqueio-2x.png.asset.json`
+- `src/assets/shop/bloqueio.png.asset.json`
+- `src/assets/shop/camiseta.png.asset.json`
+- `src/assets/shop/caneca.png.asset.json`
+- `src/assets/shop/coqueteleira.png.asset.json`
+- `src/assets/star-logo.png.asset.json`
+
+</details>
+
+### Imagens: caminhos canônicos e original preservado
+
+- `files/bloqueio_constancia-1x.png` → `public/images/shop/bloqueio_constancia_1x.png` (cópia idêntica removida).
+- `files/bloqueio_constancia-2x.png` → `public/images/shop/bloqueio_constancia_2x.png` (cópia idêntica removida).
+- `files/coqueteleira_da_ascensão.jpeg` → `public/images/shop/coqueteleira_da_ascensao.jpeg` (cópia idêntica removida).
+- `files/cálice_da_constância.jpeg` → `public/images/shop/calice_da_constancia.jpeg` (cópia idêntica removida).
+- `files/hakim.png` → `src/assets/originals/hakim.png` (original movido).
+- `files/hakim2.png` → `src/assets/hakim2.png` (cópia idêntica removida).
+- `files/Icone 2.png` → `src/assets/passe-batalha-logo.png` (cópia idêntica removida).
+- `files/logo.png` → `src/assets/passe-batalha-logo.png` (cópia idêntica removida).
+- `files/manto_do_construtor.jpeg` → `public/images/shop/manto_do_construtor.jpeg` (cópia idêntica removida).
+- `files/mochila.PNG` → `src/assets/mochila.png` (cópia idêntica removida).
+
+### Dependências removidas
+
+`@hookform/resolvers`, `@radix-ui/react-accordion`, `@radix-ui/react-aspect-ratio`, `@radix-ui/react-avatar`, `@radix-ui/react-collapsible`, `@radix-ui/react-context-menu`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-hover-card`, `@radix-ui/react-menubar`, `@radix-ui/react-navigation-menu`, `@radix-ui/react-progress`, `@radix-ui/react-radio-group`, `@radix-ui/react-separator`, `@radix-ui/react-switch`, `@radix-ui/react-toggle`, `@radix-ui/react-toggle-group`, `cmdk`, `input-otp`, `react-hook-form`, `react-resizable-panels`, `vaul`, `zod`.
+
+### Movimentações
+
+- `scripts/audit-boss-requests.mjs` → `scripts/diagnostics/audit-boss-requests.mjs`.
+- `scripts/audit-storage-egress.mjs` → `scripts/diagnostics/audit-storage-egress.mjs`.
+- `scripts/backup-supabase-images.mjs` → `scripts/maintenance/backup-supabase-images.mjs`.
+- `scripts/optimize-local-images.py` → `scripts/maintenance/optimize-local-images.py`.
+- `scripts/optimize-supabase-images.mjs` → `scripts/maintenance/optimize-supabase-images.mjs`.
+- `scripts/optimize-supabase-images.py` → `scripts/maintenance/optimize-supabase-images.py`.
+- `scripts/test-boss-trigger.mjs` → `scripts/diagnostics/test-boss-trigger.mjs`.
+- `scripts/test-generate-avatar.mjs` → `scripts/diagnostics/test-generate-avatar.mjs`.
+- `scripts/test-generate-boss-images.mjs` → `scripts/diagnostics/test-generate-boss-images.mjs`.
+- `scripts/test-lourenco-boss-recovery.mjs` → `scripts/diagnostics/test-lourenco-boss-recovery.mjs` (arquivo local, fora do commit).
+- `scripts/test-optimize-supabase-images.py` → `scripts/diagnostics/test-optimize-supabase-images.py`.
+- `scripts/test-xp-ledger.mjs` → `scripts/diagnostics/test-xp-ledger.mjs`.
+- `check-rusthur.ts` → `scripts/diagnostics/check-latest-bosses.ts`.
+- `test-db.mjs` → `scripts/diagnostics/check-ranking.mjs`.
+- `fix-boss-images.ts` → `scripts/maintenance/set-default-boss-images.ts`.
+- `features-pendentes.md` → `docs/features-pendentes.md`.
+- `.lovable/plan.md` → `docs/legacy-lovable-plan.md`.
+- `scripts/IMAGE_OPTIMIZATION_ROLLOUT.md` → `docs/image-optimization-rollout.md`.
+- `scripts/OPTIMIZE_SUPABASE_IMAGES.md` → `docs/optimize-supabase-images.md`.
+
+Permanecem pendentes a baseline completa na stack Docker, declarações locais com
+hooks/callbacks/componentes ainda mantidos, confirmação de URLs externas antes de
+remover recursos públicos e eventual transferência dos backups a destino privado
+aprovado. Supabase, migrations, candidata e Edge Functions não foram alterados;
+apenas referências de documentação foram ajustadas. Não foi criado novo relatório.
+
+
+Fechamento em 03/12/2026: 491 → 405 arquivos versionados; 52 → 30 dependências diretas de runtime. Commits de implementação: c0829c1 (raiz/scripts/npm/regras) e 21b2a47 (módulos, assets e dependências). Este fechamento é registrado em commit separado. Menções aos caminhos antigos na tabela de movimentações são rastreabilidade histórica, não referências operacionais.
