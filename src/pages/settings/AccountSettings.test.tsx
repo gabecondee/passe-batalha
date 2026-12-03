@@ -22,6 +22,14 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe('account session handling', () => {
+  it('handles rejected subscription queries without an unhandled promise', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.read.mockRejectedValue(new Error('Offline'));
+    render(<AccountSettings />);
+    await act(async () => {});
+    expect(console.error).toHaveBeenCalledWith('Erro ao carregar dados da assinatura:', expect.any(Error));
+  });
+
   it('does not announce logout or navigate when Supabase reports failure', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.signOut.mockResolvedValue({ error: new Error('Offline') });

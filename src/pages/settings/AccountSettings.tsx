@@ -36,13 +36,18 @@ export default function AccountSettings() {
     let active = true;
     
     async function fetchSubDetails() {
-      const { data } = await supabase
-        .from('cakto_subscriptions')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('status', 'active')
-        .maybeSingle();
-      if (active && data) setSubData(data);
+      try {
+        const { data, error } = await supabase
+          .from('cakto_subscriptions')
+          .select('*')
+          .eq('user_id', userId)
+          .eq('status', 'active')
+          .maybeSingle();
+        if (error) throw error;
+        if (active && data) setSubData(data);
+      } catch (error) {
+        if (active) console.error('Erro ao carregar dados da assinatura:', error);
+      }
     }
     fetchSubDetails();
     return () => { active = false; };
