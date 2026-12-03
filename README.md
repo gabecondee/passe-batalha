@@ -34,8 +34,10 @@ public/                   URLs públicas, PWA e páginas legais
 supabase/
   functions/              código das Edge Functions
   migrations/             histórico parcial de alterações do banco
-  diagnostics/            consultas e reparos administrativos históricos
-  *.sql                   schemas e correções executados manualmente
+  diagnostics/            consultas de diagnóstico e documentos históricos
+  maintenance/            reparos e recuperação administrativa
+  legacy/schemas/         26 SQLs históricos preservados
+  baseline-candidate/     candidata fora do fluxo ativo, ainda não validada
 scripts/                  diagnósticos, otimização, backup e testes administrativos
 docs/                     procedimentos e relatórios históricos
 files/                    imagens de origem; finalidade ainda em revisão
@@ -151,13 +153,13 @@ Procedimentos específicos:
 
 ## Supabase: organização e limites conhecidos
 
-Existem 14 migrations, 26 SQLs avulsos na raiz de `supabase` e scripts de
+Existem 14 migrations, 26 SQLs históricos em `supabase/legacy/schemas` e scripts de
 diagnóstico/reparo. Esse conjunto ainda não é uma sequência única e comprovada
 de instalação do banco. Há prefixos de migrations repetidos, definições
 sobrepostas e tabelas necessárias criadas fora de `migrations`.
 
 Não executar todos os SQLs em ordem alfabética. Há scripts históricos com
-`DROP TABLE` e reparos que escrevem dados dentro de `diagnostics`. A ordem real
+`DROP TABLE` em `legacy/schemas` e reparos de escrita em `maintenance`. A ordem real
 dos SQLs aplicados manualmente e o histórico de cada ambiente ainda precisam
 ser confrontados com `supabase_migrations.schema_migrations` e o catálogo real.
 Migrations e SQLs foram preservados nesta higienização.

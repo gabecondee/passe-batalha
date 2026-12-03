@@ -89,20 +89,20 @@ Total: **55 arquivos**, sendo 14 migrations, 26 SQLs de raiz e 15 em diagnostics
 
 | Nome atual / identificador no nome | Classificação local | Objetos detectados | Dependências explícitas | Operação destrutiva | Destino proposto |
 | --- | --- | --- | --- | --- | --- |
-| `supabase/achievements_fix.sql` | Schema/correção histórica; aplicação desconhecida | altera public.user_achievements | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/achievements_fix.sql` |
-| `supabase/achievements_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.user_stats, table public.user_achievements, altera public.user_stats, altera public.user_achievements | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/achievements_schema.sql` |
-| `supabase/agenda_categories_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.agenda_categories, altera public.agenda_categories | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/agenda_categories_schema.sql` |
-| `supabase/agenda_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.agenda_events, altera public.agenda_events | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/agenda_schema.sql` |
-| `supabase/bosses_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.custom_bosses, table public.boss_battles, altera public.custom_bosses, altera public.boss_battles | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/bosses_schema.sql` |
-| `supabase/create_delete_account_rpc.sql` | Schema/correção histórica; aplicação desconhecida | function delete_user_account | Ver corpo e dependências abaixo | Sim; requer revisão | `supabase/legacy/create_delete_account_rpc.sql` |
-| `supabase/delete_account_schema.sql` | Schema/correção histórica; aplicação desconhecida | function delete_user_account | Ver corpo e dependências abaixo | Sim; requer revisão | `supabase/legacy/delete_account_schema.sql` |
+| `supabase/legacy/schemas/achievements_fix.sql` | Schema/correção histórica; aplicação desconhecida | altera public.user_achievements | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/achievements_fix.sql` |
+| `supabase/legacy/schemas/achievements_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.user_stats, table public.user_achievements, altera public.user_stats, altera public.user_achievements | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/achievements_schema.sql` |
+| `supabase/legacy/schemas/agenda_categories_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.agenda_categories, altera public.agenda_categories | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/agenda_categories_schema.sql` |
+| `supabase/legacy/schemas/agenda_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.agenda_events, altera public.agenda_events | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/agenda_schema.sql` |
+| `supabase/legacy/schemas/bosses_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.custom_bosses, table public.boss_battles, altera public.custom_bosses, altera public.boss_battles | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/bosses_schema.sql` |
+| `supabase/legacy/schemas/create_delete_account_rpc.sql` | Schema/correção histórica; aplicação desconhecida | function delete_user_account | Ver corpo e dependências abaixo | Sim; requer revisão | `supabase/legacy/schemas/create_delete_account_rpc.sql` |
+| `supabase/legacy/schemas/delete_account_schema.sql` | Schema/correção histórica; aplicação desconhecida | function delete_user_account | Ver corpo e dependências abaixo | Sim; requer revisão | `supabase/legacy/schemas/delete_account_schema.sql` |
 | `supabase/diagnostics/all_users_xp_reconciliation.sql` | Diagnóstico estático; revisar antes de executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/diagnostics/all_users_xp_reconciliation.sql` |
 | `supabase/diagnostics/boss_report_20261015.sql` | Diagnóstico estático; revisar antes de executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/diagnostics/boss_report_20261015.sql` |
 | `supabase/diagnostics/find_possible_xp_resets.sql` | Diagnóstico estático; revisar antes de executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/diagnostics/find_possible_xp_resets.sql` |
-| `supabase/diagnostics/lourenco_restore_battle_20261201.sql` | Recuperação/manutenção; não executar |  | Ver corpo e dependências abaixo | Sim; requer revisão | `supabase/maintenance/lourenco_restore_battle_20261201.sql` |
-| `supabase/diagnostics/martim_recovery_preview.sql` | Recuperação/manutenção; não executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/maintenance/martim_recovery_preview.sql` |
-| `supabase/diagnostics/martim_restore_10000.sql` | Recuperação/manutenção; não executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/maintenance/martim_restore_10000.sql` |
-| `supabase/diagnostics/martim_restore_10256.sql` | Recuperação/manutenção; não executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/maintenance/martim_restore_10256.sql` |
+| `supabase/maintenance/lourenco_restore_battle_20261201.sql` | Recuperação/manutenção; não executar |  | Ver corpo e dependências abaixo | Sim; requer revisão | `supabase/maintenance/lourenco_restore_battle_20261201.sql` |
+| `supabase/maintenance/martim_recovery_preview.sql` | Recuperação/manutenção; não executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/maintenance/martim_recovery_preview.sql` |
+| `supabase/maintenance/martim_restore_10000.sql` | Recuperação/manutenção; não executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/maintenance/martim_restore_10000.sql` |
+| `supabase/maintenance/martim_restore_10256.sql` | Recuperação/manutenção; não executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/maintenance/martim_restore_10256.sql` |
 | `supabase/diagnostics/martim_xp_audit.sql` | Diagnóstico estático; revisar antes de executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/diagnostics/martim_xp_audit.sql` |
 | `supabase/diagnostics/storage_egress_logs.sql` | Diagnóstico estático; revisar antes de executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/diagnostics/storage_egress_logs.sql` |
 | `supabase/diagnostics/storage_image_baseline.sql` | Diagnóstico estático; revisar antes de executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/diagnostics/storage_image_baseline.sql` |
@@ -111,16 +111,16 @@ Total: **55 arquivos**, sendo 14 migrations, 26 SQLs de raiz e 15 em diagnostics
 | `supabase/diagnostics/user_xp_ledger.sql` | Diagnóstico estático; revisar antes de executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/diagnostics/user_xp_ledger.sql` |
 | `supabase/diagnostics/xp_before_after_readonly.sql` | Diagnóstico estático; revisar antes de executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/diagnostics/xp_before_after_readonly.sql` |
 | `supabase/diagnostics/xp_installation_check.sql` | Diagnóstico estático; revisar antes de executar |  | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/diagnostics/xp_installation_check.sql` |
-| `supabase/diet_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.diet_plans, table public.meals, table public.foods, altera public.diet_plans, altera public.meals, altera public.foods | auth.users, public.meals | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/diet_schema.sql` |
-| `supabase/economy_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.user_economy, function public.handle_new_user, altera public.user_economy | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/economy_schema.sql` |
-| `supabase/finances_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.transactions, altera public.transactions | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/finances_schema.sql` |
-| `supabase/fix_bosses.sql` | Schema/correção histórica; aplicação desconhecida | table public.custom_bosses, altera public.custom_bosses | auth.users | Sim; requer revisão | `supabase/legacy/fix_bosses.sql` |
-| `supabase/fix_bosses_v2.sql` | Schema/correção histórica; aplicação desconhecida | table public.custom_bosses, altera public.custom_bosses | auth.users | Sim; requer revisão | `supabase/legacy/fix_bosses_v2.sql` |
-| `supabase/fix_cascade_schema.sql` | Schema/correção histórica; aplicação desconhecida |  | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/fix_cascade_schema.sql` |
-| `supabase/fix_onboarding_levels.sql` | Schema/correção histórica; aplicação desconhecida | altera public.profiles, altera public.missions | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/fix_onboarding_levels.sql` |
-| `supabase/fix_profiles_rls.sql` | Schema/correção histórica; aplicação desconhecida | altera public.profiles | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/fix_profiles_rls.sql` |
-| `supabase/journal_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.journal_entries, altera public.journal_entries | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/journal_schema.sql` |
-| `supabase/master_fix.sql` | Schema/correção histórica; aplicação desconhecida | altera public.profiles, altera public.user_achievements | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/master_fix.sql` |
+| `supabase/legacy/schemas/diet_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.diet_plans, table public.meals, table public.foods, altera public.diet_plans, altera public.meals, altera public.foods | auth.users, public.meals | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/diet_schema.sql` |
+| `supabase/legacy/schemas/economy_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.user_economy, function public.handle_new_user, altera public.user_economy | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/economy_schema.sql` |
+| `supabase/legacy/schemas/finances_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.transactions, altera public.transactions | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/finances_schema.sql` |
+| `supabase/legacy/schemas/fix_bosses.sql` | Schema/correção histórica; aplicação desconhecida | table public.custom_bosses, altera public.custom_bosses | auth.users | Sim; requer revisão | `supabase/legacy/schemas/fix_bosses.sql` |
+| `supabase/legacy/schemas/fix_bosses_v2.sql` | Schema/correção histórica; aplicação desconhecida | table public.custom_bosses, altera public.custom_bosses | auth.users | Sim; requer revisão | `supabase/legacy/schemas/fix_bosses_v2.sql` |
+| `supabase/legacy/schemas/fix_cascade_schema.sql` | Schema/correção histórica; aplicação desconhecida |  | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/fix_cascade_schema.sql` |
+| `supabase/legacy/schemas/fix_onboarding_levels.sql` | Schema/correção histórica; aplicação desconhecida | altera public.profiles, altera public.missions | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/fix_onboarding_levels.sql` |
+| `supabase/legacy/schemas/fix_profiles_rls.sql` | Schema/correção histórica; aplicação desconhecida | altera public.profiles | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/fix_profiles_rls.sql` |
+| `supabase/legacy/schemas/journal_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.journal_entries, altera public.journal_entries | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/journal_schema.sql` |
+| `supabase/legacy/schemas/master_fix.sql` | Schema/correção histórica; aplicação desconhecida | altera public.profiles, altera public.user_achievements | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/master_fix.sql` |
 | `supabase/migrations/20260225122829_76db98de-dceb-4fe1-97c7-66c6e63a2fb9.sql` | Migration local; registro remoto desconhecido | table public.achievements, table public.user_achievements, table public.user_streaks, altera public.achievements, altera public.user_achievements, altera public.user_streaks | public.achievements | Não detectado pelo rastreio; não significa seguro | `supabase/migrations/20260225122829_76db98de-dceb-4fe1-97c7-66c6e63a2fb9.sql` |
 | `supabase/migrations/20260806_agenda_categories_schema.sql` | Migration local; registro remoto desconhecido | table public.agenda_categories, altera public.agenda_categories | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/migrations/20260806_agenda_categories_schema.sql` |
 | `supabase/migrations/20260806_profile_bio_fields.sql` | Migration local; registro remoto desconhecido | altera public.profiles | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/migrations/20260806_profile_bio_fields.sql` |
@@ -135,15 +135,15 @@ Total: **55 arquivos**, sendo 14 migrations, 26 SQLs de raiz e 15 em diagnostics
 | `supabase/migrations/20261015_allow_owner_boss_corrections.sql` | Migration local; registro remoto desconhecido | function public.protect_recorded_boss_days, trigger protect_recorded_boss_days | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/migrations/20261015_allow_owner_boss_corrections.sql` |
 | `supabase/migrations/20261015_atomic_xp_ledger.sql` | Migration local; registro remoto desconhecido | table public.xp_events, table public.achievement_xp_rules, function public.record_xp_event, function public.protect_xp_balances, trigger protect_xp_balances, function public.credit_mission_xp, trigger credit_mission_xp, function public.credit_achievement_xp, trigger credit_achievement_xp, function public.credit_workout_xp, trigger credit_workout_xp, function public.settle_boss_xp, trigger settle_boss_xp, altera public.xp_events, altera public.achievement_xp_rules | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/migrations/20261015_atomic_xp_ledger.sql` |
 | `supabase/migrations/20261015_xp_read_consistency.sql` | Migration local; registro remoto desconhecido | view public.global_ranking, function public.protect_completed_workout, trigger protect_completed_workout, function public.xp_control_status | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/migrations/20261015_xp_read_consistency.sql` |
-| `supabase/missions_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.missions, altera public.missions | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/missions_schema.sql` |
-| `supabase/onboarding_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.user_attributes, altera public.profiles, altera public.user_attributes | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/onboarding_schema.sql` |
-| `supabase/progression_schema.sql` | Schema/correção histórica; aplicação desconhecida | altera public.profiles | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/progression_schema.sql` |
-| `supabase/ranking_schema.sql` | Schema/correção histórica; aplicação desconhecida | view public.global_ranking | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/ranking_schema.sql` |
-| `supabase/schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.profiles, table public.user_economy, table public.user_attributes, table public.custom_bosses, table public.boss_battles, table public.shop_items, table public.user_redemptions, altera public.profiles, altera public.user_economy, altera public.user_attributes, altera public.custom_bosses, altera public.boss_battles, altera public.shop_items, altera public.user_redemptions | auth.users, public.shop_items | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schema.sql` |
-| `supabase/skills_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.skills, altera public.skills | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/skills_schema.sql` |
-| `supabase/stripe_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.subscriptions, altera public.subscriptions | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/stripe_schema.sql` |
-| `supabase/training_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.training_plans, table public.exercises, table public.workout_logs, altera public.training_plans, altera public.exercises, altera public.workout_logs | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/training_schema.sql` |
-| `supabase/user_schama.sql` | Schema/correção histórica; aplicação desconhecida | table public.profiles, function public.handle_new_user, trigger on_auth_user_created, altera public.profiles | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/user_schama.sql` |
+| `supabase/legacy/schemas/missions_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.missions, altera public.missions | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/missions_schema.sql` |
+| `supabase/legacy/schemas/onboarding_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.user_attributes, altera public.profiles, altera public.user_attributes | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/onboarding_schema.sql` |
+| `supabase/legacy/schemas/progression_schema.sql` | Schema/correção histórica; aplicação desconhecida | altera public.profiles | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/progression_schema.sql` |
+| `supabase/legacy/schemas/ranking_schema.sql` | Schema/correção histórica; aplicação desconhecida | view public.global_ranking | Ver corpo e dependências abaixo | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/ranking_schema.sql` |
+| `supabase/legacy/schemas/schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.profiles, table public.user_economy, table public.user_attributes, table public.custom_bosses, table public.boss_battles, table public.shop_items, table public.user_redemptions, altera public.profiles, altera public.user_economy, altera public.user_attributes, altera public.custom_bosses, altera public.boss_battles, altera public.shop_items, altera public.user_redemptions | auth.users, public.shop_items | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/schema.sql` |
+| `supabase/legacy/schemas/skills_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.skills, altera public.skills | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/skills_schema.sql` |
+| `supabase/legacy/schemas/stripe_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.subscriptions, altera public.subscriptions | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/stripe_schema.sql` |
+| `supabase/legacy/schemas/training_schema.sql` | Schema/correção histórica; aplicação desconhecida | table public.training_plans, table public.exercises, table public.workout_logs, altera public.training_plans, altera public.exercises, altera public.workout_logs | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/training_schema.sql` |
+| `supabase/legacy/schemas/user_schama.sql` | Schema/correção histórica; aplicação desconhecida | table public.profiles, function public.handle_new_user, trigger on_auth_user_created, altera public.profiles | auth.users | Não detectado pelo rastreio; não significa seguro | `supabase/legacy/schemas/user_schama.sql` |
 
 ## 8. Dependências e sobreposições
 
@@ -313,20 +313,20 @@ Registro oficial ausente para todos; nenhuma linha abaixo afirma aplicação his
 
 | Arquivo | Evidência no estado atual |
 | --- | --- |
-| supabase/achievements_fix.sql | Objetos encontrados: user_achievements. Histórico de execução indeterminável. |
-| supabase/achievements_schema.sql | Objetos encontrados: user_stats, user_achievements. Histórico de execução indeterminável. |
-| supabase/agenda_categories_schema.sql | Objetos encontrados: agenda_categories. Histórico de execução indeterminável. |
-| supabase/agenda_schema.sql | Objetos encontrados: agenda_events. Histórico de execução indeterminável. |
-| supabase/bosses_schema.sql | Objetos encontrados: custom_bosses, boss_battles. Histórico de execução indeterminável. |
-| supabase/create_delete_account_rpc.sql | delete_user_account: corpo diferente/não encontrado. Objetos encontrados: delete_user_account. Histórico de execução indeterminável. |
-| supabase/delete_account_schema.sql | delete_user_account: corpo diferente/não encontrado. Objetos encontrados: delete_user_account. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/achievements_fix.sql | Objetos encontrados: user_achievements. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/achievements_schema.sql | Objetos encontrados: user_stats, user_achievements. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/agenda_categories_schema.sql | Objetos encontrados: agenda_categories. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/agenda_schema.sql | Objetos encontrados: agenda_events. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/bosses_schema.sql | Objetos encontrados: custom_bosses, boss_battles. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/create_delete_account_rpc.sql | delete_user_account: corpo diferente/não encontrado. Objetos encontrados: delete_user_account. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/delete_account_schema.sql | delete_user_account: corpo diferente/não encontrado. Objetos encontrados: delete_user_account. Histórico de execução indeterminável. |
 | supabase/diagnostics/all_users_xp_reconciliation.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
 | supabase/diagnostics/boss_report_20261015.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
 | supabase/diagnostics/find_possible_xp_resets.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
-| supabase/diagnostics/lourenco_restore_battle_20261201.sql | Objetos encontrados: boss_battles. Histórico de execução indeterminável. |
-| supabase/diagnostics/martim_recovery_preview.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
-| supabase/diagnostics/martim_restore_10000.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
-| supabase/diagnostics/martim_restore_10256.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
+| supabase/maintenance/lourenco_restore_battle_20261201.sql | Objetos encontrados: boss_battles. Histórico de execução indeterminável. |
+| supabase/maintenance/martim_recovery_preview.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
+| supabase/maintenance/martim_restore_10000.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
+| supabase/maintenance/martim_restore_10256.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
 | supabase/diagnostics/martim_xp_audit.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
 | supabase/diagnostics/storage_egress_logs.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
 | supabase/diagnostics/storage_image_baseline.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
@@ -335,16 +335,16 @@ Registro oficial ausente para todos; nenhuma linha abaixo afirma aplicação his
 | supabase/diagnostics/user_xp_ledger.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
 | supabase/diagnostics/xp_before_after_readonly.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
 | supabase/diagnostics/xp_installation_check.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
-| supabase/diet_schema.sql | Objetos encontrados: diet_plans, meals, foods. Histórico de execução indeterminável. |
-| supabase/economy_schema.sql | handle_new_user: corpo diferente/não encontrado. Objetos encontrados: user_economy, handle_new_user. Histórico de execução indeterminável. |
-| supabase/finances_schema.sql | Objetos encontrados: transactions. Histórico de execução indeterminável. |
-| supabase/fix_bosses.sql | Objetos encontrados: custom_bosses. Histórico de execução indeterminável. |
-| supabase/fix_bosses_v2.sql | Objetos encontrados: custom_bosses. Histórico de execução indeterminável. |
-| supabase/fix_cascade_schema.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
-| supabase/fix_onboarding_levels.sql | Objetos encontrados: profiles, missions. Histórico de execução indeterminável. |
-| supabase/fix_profiles_rls.sql | Objetos encontrados: profiles. Histórico de execução indeterminável. |
-| supabase/journal_schema.sql | Objetos encontrados: journal_entries. Histórico de execução indeterminável. |
-| supabase/master_fix.sql | Objetos encontrados: profiles, user_achievements. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/diet_schema.sql | Objetos encontrados: diet_plans, meals, foods. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/economy_schema.sql | handle_new_user: corpo diferente/não encontrado. Objetos encontrados: user_economy, handle_new_user. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/finances_schema.sql | Objetos encontrados: transactions. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/fix_bosses.sql | Objetos encontrados: custom_bosses. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/fix_bosses_v2.sql | Objetos encontrados: custom_bosses. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/fix_cascade_schema.sql | Nenhum objeto nomeado pelo rastreio confirmado; consultas e reparos não se comprovam pelo catálogo. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/fix_onboarding_levels.sql | Objetos encontrados: profiles, missions. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/fix_profiles_rls.sql | Objetos encontrados: profiles. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/journal_schema.sql | Objetos encontrados: journal_entries. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/master_fix.sql | Objetos encontrados: profiles, user_achievements. Histórico de execução indeterminável. |
 | supabase/migrations/20260225122829_76db98de-dceb-4fe1-97c7-66c6e63a2fb9.sql | Objetos encontrados: user_achievements. Histórico de execução indeterminável. |
 | supabase/migrations/20260806_agenda_categories_schema.sql | Objetos encontrados: agenda_categories. Histórico de execução indeterminável. |
 | supabase/migrations/20260806_profile_bio_fields.sql | Objetos encontrados: profiles. Histórico de execução indeterminável. |
@@ -359,15 +359,15 @@ Registro oficial ausente para todos; nenhuma linha abaixo afirma aplicação his
 | supabase/migrations/20261015_allow_owner_boss_corrections.sql | protect_recorded_boss_days: corpo coincidente. Objetos encontrados: protect_recorded_boss_days. Histórico de execução indeterminável. |
 | supabase/migrations/20261015_atomic_xp_ledger.sql | record_xp_event: corpo coincidente; protect_xp_balances: corpo coincidente; credit_mission_xp: corpo coincidente; credit_achievement_xp: corpo coincidente; credit_workout_xp: corpo coincidente; settle_boss_xp: corpo coincidente. Objetos encontrados: profiles, xp_events, achievement_xp_rules, record_xp_event, protect_xp_balances, credit_mission_xp, credit_achievement_xp, credit_workout_xp, settle_boss_xp. Histórico de execução indeterminável. |
 | supabase/migrations/20261015_xp_read_consistency.sql | protect_completed_workout: corpo coincidente; xp_control_status: corpo coincidente. Objetos encontrados: global_ranking, protect_completed_workout, xp_control_status. Histórico de execução indeterminável. |
-| supabase/missions_schema.sql | Objetos encontrados: missions. Histórico de execução indeterminável. |
-| supabase/onboarding_schema.sql | Objetos encontrados: profiles, user_attributes. Histórico de execução indeterminável. |
-| supabase/progression_schema.sql | Objetos encontrados: profiles. Histórico de execução indeterminável. |
-| supabase/ranking_schema.sql | Objetos encontrados: global_ranking. Histórico de execução indeterminável. |
-| supabase/schema.sql | Objetos encontrados: profiles, user_economy, user_attributes, custom_bosses, boss_battles, shop_items, user_redemptions. Histórico de execução indeterminável. |
-| supabase/skills_schema.sql | Objetos encontrados: skills. Histórico de execução indeterminável. |
-| supabase/stripe_schema.sql | Objetos encontrados: subscriptions. Histórico de execução indeterminável. |
-| supabase/training_schema.sql | Objetos encontrados: training_plans, exercises, workout_logs. Histórico de execução indeterminável. |
-| supabase/user_schama.sql | handle_new_user: corpo diferente/não encontrado. Objetos encontrados: profiles, handle_new_user. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/missions_schema.sql | Objetos encontrados: missions. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/onboarding_schema.sql | Objetos encontrados: profiles, user_attributes. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/progression_schema.sql | Objetos encontrados: profiles. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/ranking_schema.sql | Objetos encontrados: global_ranking. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/schema.sql | Objetos encontrados: profiles, user_economy, user_attributes, custom_bosses, boss_battles, shop_items, user_redemptions. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/skills_schema.sql | Objetos encontrados: skills. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/stripe_schema.sql | Objetos encontrados: subscriptions. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/training_schema.sql | Objetos encontrados: training_plans, exercises, workout_logs. Histórico de execução indeterminável. |
+| supabase/legacy/schemas/user_schama.sql | handle_new_user: corpo diferente/não encontrado. Objetos encontrados: profiles, handle_new_user. Histórico de execução indeterminável. |
 
 ### Estratégia recomendada após a coleta
 
@@ -983,3 +983,41 @@ comparação da baseline validada e aprovação específica para registrar o pon
 inicial pelo mecanismo oficial sem executar o DDL novamente. Confirmar o novo
 histórico e impedir replay. Rollback de histórico requer plano revisado, nunca
 remoção automática de entradas ou objetos. Nenhuma dessas operações foi feita.
+
+## 22. Organização física dos SQLs — execução autorizada independente do Docker
+
+Movidos 26 SQLs da raiz para legacy/schemas, sem alterar nomes ou conteúdo.
+Movidos três reparos versionados de diagnostics para maintenance:
+martim_recovery_preview.sql, martim_restore_10000.sql e martim_restore_10256.sql.
+O reparo local não rastreado lourenco_restore_battle_20261201.sql também foi
+preservado em maintenance, sem inclusão no commit. Seu teste local recebeu apenas
+atualização de caminho, também fora do commit, com cópia anterior privada.
+
+Total físico: 30 arquivos; 29 movimentos de arquivos versionados e um local.
+Atualizados os caminhos em test-xp-ledger.mjs, no teste local de recuperação e no
+inventário deste relatório. README principal e README Supabase refletem a nova
+estrutura. Os caminhos do inventário anterior agora apontam aos destinos atuais;
+a origem histórica dos 26 arquivos é a raiz supabase e a dos quatro reparos é
+supabase/diagnostics. Mapa individual e hashes antes/depois ficam preservados no
+manifesto privado .hygiene-recovery.local/supabase-organization/manifest.json.
+
+.temp recebeu regra de ignore e seu linked-project.json foi retirado apenas do
+índice, preservando os bytes locais. Não houve remoção física de SQLs, backups ou
+metadados. Nenhum outro resíduo teve comprovação suficiente para exclusão.
+As 14 migrations, candidata, frontend e Edge Functions não foram alterados.
+
+Docker continua necessário somente para executar/validar a baseline na stack
+Supabase vazia, testar Auth/Storage/RLS ponta a ponta, comparar ambientes e provar
+upgrade incremental. A organização física não depende dessas atividades e foi
+executada sem qualquer conexão ou escrita em produção.
+
+Validação desta reorganização: SHA-256 idêntico para os 30 SQLs movimentados;
+nenhuma referência antiga encontrada nos arquivos relevantes não históricos;
+nenhum SQL restante na raiz. Arquivos de migrations, baseline-candidate e Edge
+Functions conferidos por hash sem alterações. Linked-project local preservado.
+Passaram 124 testes Vitest (25 arquivos), 11 testes PostgreSQL de golpes, 32 de
+XP e sete de recuperação, todos isolados de produção. Build passou em diretório
+privado separado, com os avisos preexistentes de fontes e tamanho de bundle.
+Não foi acessado o banco remoto nesta reorganização. Não houve remoção física
+de arquivos nem criação de novo relatório. Arquivos locais não rastreados foram
+preservados fora do commit.

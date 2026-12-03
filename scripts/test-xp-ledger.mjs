@@ -211,7 +211,7 @@ try {
       assert.deepEqual(row,{area:areas[area],xp:Number(xp)});
     }
   });
-  const repair=await readFile(new URL('../supabase/diagnostics/martim_recovery_preview.sql',import.meta.url),'utf8');
+  const repair=await readFile(new URL('../supabase/maintenance/martim_recovery_preview.sql',import.meta.url),'utf8');
   const total=async()=>Number((await q('select xp_physical+xp_mental+xp_spiritual+xp_professional+xp_financial as total from profiles where id=$1',[martim])).rows[0].total);
   await test('Martim activity reconstruction previews 2490 XP and rolls back completely', async () => {
     const results=await db.exec(repair);
@@ -231,7 +231,7 @@ try {
     assert.equal(Number(after.xp_total),10000); assert.equal(after.nivel_calculado,20);
     assert.equal(await total(),200);
   });
-  const updatedRepair=await readFile(new URL('../supabase/diagnostics/martim_restore_10256.sql',import.meta.url),'utf8');
+  const updatedRepair=await readFile(new URL('../supabase/maintenance/martim_restore_10256.sql',import.meta.url),'utf8');
   await test('updated 10256 plan restores level 20 directly when no prior compensation exists',async()=>{
     const results=await db.exec(updatedRepair.replace(/COMMIT;\s*$/,'ROLLBACK;'));
     const after=results.flatMap(r=>r.rows).find(r=>r.etapa==='DEPOIS');
@@ -240,7 +240,7 @@ try {
   });
   await test('approved repair commits once and preserves progress earned after migration', async () => {
     await q("select record_xp_event($1,'mental','test_new_activity','1',20)",[martim]);
-    const commit=await readFile(new URL('../supabase/diagnostics/martim_restore_10000.sql',import.meta.url),'utf8');
+    const commit=await readFile(new URL('../supabase/maintenance/martim_restore_10000.sql',import.meta.url),'utf8');
     await db.exec(commit);
     assert.equal(await total(),10020);
     await db.exec(commit);

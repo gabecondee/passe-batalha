@@ -26,11 +26,17 @@ O manifesto registra hash e verificações estáticas, não equivalência execut
 
 - `migrations/`: 14 arquivos históricos; não foram substituídos.
 - `functions/`: Edge Functions existentes, sem alterações.
-- SQLs da raiz e `diagnostics/`: histórico original, incluindo reparos de escrita.
+- `legacy/schemas/`: os 26 SQLs históricos antes localizados na raiz, com nomes
+  e bytes preservados; não executar automaticamente.
+- `diagnostics/`: consultas de diagnóstico e documentos de incidentes.
+- `maintenance/`: reparos e recuperação que podem escrever dados, incluindo
+  scripts com rollback de prévia; não executar em produção sem autorização.
+- `.temp/`: metadados locais preservados, ignorados pelo Git.
 - `baseline-candidate/`: preparação isolada; não participa da execução automática.
 
-Não executar os SQLs históricos em lote. A futura separação em legacy/maintenance
-depende de validar a baseline. Cópias brutas e metadados privados ficam em
+Não executar os SQLs históricos em lote. A separação estrutural foi autorizada
+independentemente da validação; as 14 migrations ativas permanecem intactas.
+Cópias brutas e metadados privados ficam em
 `.hygiene-recovery.local/`, ignorada pelo Git, fora deste diretório operacional.
 
 ## Ferramentas
@@ -97,8 +103,9 @@ Nenhuma função externa deve ser publicada ou acionada no ambiente descartável
 ## Evolução e adoção futura
 
 Novas migrations devem usar o identificador único gerado pela CLI e ser testadas
-na stack descartável. Após equivalência e testes, mover históricos preservando
-hashes e atualizar consumidores de caminhos; somente então promover a candidata.
+na stack descartável. Os schemas e reparos já foram separados preservando hashes.
+Após equivalência e testes, avaliar a transferência das 14 migrations históricas
+e atualizar seus consumidores; somente então promover a candidata.
 Não executar `db push`, `db pull`, repair ou baseline em produção nesta etapa.
 
 Adoção em produção exige aprovação específica: repetir captura para detectar

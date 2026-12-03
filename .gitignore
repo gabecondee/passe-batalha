@@ -34,3 +34,6 @@ __pycache__/
 
 # Generated development PWA files (keep local copies).
 /dev-dist/
+
+# Local Supabase project-link metadata (keep local copies).
+/supabase/.temp/
