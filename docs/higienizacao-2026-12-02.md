@@ -573,3 +573,123 @@ Os comandos de qualidade e este fechamento são registrados em commit separado.
 - `tailwind.config.ts`
 
 </details>
+
+## Etapa 1 — Imagens e recursos estáticos — 03/12/2026
+
+A referência desta etapa é `e43d9be`, na branch `codex/higienizacao-estrutural`.
+O inventário histórico de 119 imagens já havia perdido nove cópias em `21b2a47`.
+`files/` e `.lovable/` já estavam ausentes, assim como os 14 `.asset.json`
+retirados naquela limpeza. Nenhum diretório precisou ser eliminado nesta etapa.
+
+| Indicador | Antes | Depois |
+| --- | ---: | ---: |
+| Imagens | 110 | 76 |
+| Recursos estáticos | 115 | 81 |
+| Tamanho em bytes | 50.150.346 | 31.766.125 |
+| Tamanho em MiB | 47,83 | 30,29 |
+| Grupos SHA-256 duplicados | 9 | 2 |
+| Bytes em cópias excedentes | 5.364.505 | 6.519 |
+
+Foram recuperados 18.384.221 bytes (17,53 MiB). Foram removidos 34 arquivos e
+movidos 23, com hash preservado. Duas referências diretas foram atualizadas
+(inventário e fixture), uma entrada PWA foi retirada, e o otimizador passou a
+buscar as fontes nos diretórios canônicos. Além das imagens, a contagem inclui
+quatro arquivos públicos auxiliares e o manifesto local de imagens. Os arquivos
+gerados do PWA, caches e backups foram contabilizados fora do total. A pasta
+privada `.storage-image-optimization/` tem 20 arquivos (13.149.940 bytes),
+incluindo quatro imagens, e foi preservada com seus manifestos e material
+de recuperação.
+
+O inventário por arquivo está em `.hygiene-recovery.local/assets-stage1-inventory.json`,
+ignorado pelo Git. Contém caminhos, formato detectado, dimensões, tamanho,
+SHA-256, ocorrências textuais, classificação, finalidade, variantes e destino.
+A busca cruzou código, CSS, HTML, configuração, manifests, scripts, testes,
+Edge Functions e SQL. As variantes de codificação foram comparadas por
+dimensões e amostras de pixels, e a regeneração confirmou as relações usadas
+pelo otimizador. Nenhum asset foi recomprimido na árvore de trabalho.
+
+### Remoções e fontes canônicas
+
+Todos os nomes da lista abaixo são relativos a `src/assets/`.
+
+- Artes de áreas desativadas, cada uma em JPG e WebP: `area-financial`,
+  `area-mental`, `area-physical`, `area-professional`, `area-spiritual`.
+- Retratos de chefões sem consumidor: `boss-sir-lamento.png`, `boss-vorthen.png`.
+- Classes antigas: `class-guardian-v2.jpeg`, `class-guardian.jpg`,
+  `class-mage.jpg`, `class-monk-v2.jpeg`, `class-monk.jpg`,
+  `class-paladin.jpg`, `class-rogue.jpg`, `class-warrior.jpg`.
+- Variações antigas de onboarding: `hakim-mascot-v2.jpeg`,
+  `hakim-mascot-v2.webp`, `hakim-mascot-v3.jpeg`, `hakim-owl-mentor.png`,
+  `hakim-owl-skills.png`, `hakim-owl-summary.png`, `npc-guide.png`, `npc-guide.webp`.
+  Os JPEGs `hakim-mascot-v2` e `hakim-mascot-v3` eram idênticos e o derivado
+  `hakim-mascot-v2.webp` também havia perdido seu consumidor.
+- As três fontes de chefões `boss-morthzul.jpg`, `boss-nargul.png` e
+  `boss-oculus-somnus.png` ficaram canônicas em `public/images/bosses/`.
+  Seus WebP de uso interno foram preservados. O catálogo histórico
+  `src/data/bossData.ts` continua sendo lido pelo diagnóstico de chefões.
+- `passe-batalha-logo.png` foi removido em favor de `src/assets/logo.png`,
+  já usado pela landing, onboarding, navegação e telas legais.
+- `mochila.png` e `mochila.webp` internos foram substituídos pelos arquivos
+  públicos idênticos. O inventário resolve `/mochila.png` pelo manifesto para
+  `/images/optimized/mochila-6ea1c9ddbf0a.webp`.
+
+### Organização e preservação
+
+- `src/assets/` mantém a marca, as artes importadas e os WebP internos.
+  Foram movidos para `src/assets/originals/` os originais
+  `class-curandeiro.png`, `class-mage-v2.jpeg`, `class-paladin-v2.jpeg`,
+  `class-rogue-v2.jpeg`, `class-warrior-v2.jpeg`, `hakim-mascot.png`
+  e `hakim2.png`. Os WebP continuam nos caminhos de importação existentes.
+- Os 16 PNGs de `src/assets/muscles/` passaram para
+  `src/assets/originals/muscles/` com os mesmos nomes: `abductors`, `abs`,
+  `adductors`, `back`, `biceps`, `calves`, `cardio`, `chest`, `forearms`,
+  `full_body`, `glutes`, `hamstrings`, `quads`, `shoulders`, `trapezius`
+  e `triceps`. `chest.png` também continua sendo a fixture do teste de avatar.
+- `public/` conserva todos os 29 arquivos e URLs. As duas duplicações
+  restantes são `favicon.ico`/ `favicon.png` (ambos PNG no conteúdo) e
+  `logo_arredondada.png`/ `pwa-192x192.png`. Os caminhos atendem ao HTML,
+  PWA ou a clientes externos potencialmente independentes.
+- `src/assets/originals/hakim.png` continua sob investigação. É o original
+  único recuperado de `files/` na etapa anterior, sem derivação ativa demonstrada.
+  A imagem de compartilhamento e o identificador do Lovable continuam referidos
+  pelo HTML. As fontes Google continuam referidas pelo CSS. Esses recursos
+  externos foram preservados.
+- O MCP `supabase-auditoria` confirmou projeto `rxkppgpujtxluqyygbvk`,
+  papel `supabase_read_only_user` e os dois indicadores de somente leitura.
+  Consultas agregadas confirmaram os três caminhos públicos dos chefões de
+  sistema, os cinco produtos da loja, 17 ocorrências de `/placeholder.svg`
+  em avatar, retratos no Storage e uma referência de chefão aos WebP públicos
+  otimizados. As consultas retornaram somente contagens. O Git recupera as
+  imagens removidas, que estavam versionadas.
+- Nenhuma dependência npm perdeu um consumidor identificado. `lovable-tagger`
+  continua referenciado pelo Vite em modo de desenvolvimento. A próxima etapa
+  pode partir desse registro.
+
+### Validações
+
+- Os builds da referência e dos dois lotes passaram com os avisos anteriores de
+  ordem de `@import` e tamanho de chunk. O CSS emitido tem SHA-256 idêntico.
+  Vitest passou com 147 testes em 31 arquivos nos três momentos. TypeScript da
+  aplicação e da configuração passou, incluindo as verificações de declarações
+  sem uso. Com os temporários de teste isolados, o ESLint final repetiu os
+  dois erros `no-explicit-any` nas Edge Functions e os 11 avisos de Fast Refresh
+  da referência. `npm run validate` continua parando nesse lint.
+- Conferidos os 29 recursos públicos, as nove ligações do manifesto de imagens
+  (incluindo os hashes nos nomes), os ícones e o precache do PWA. O único caminho
+  ausente identificado no escopo foi `masked-icon.svg`, que constava no Vite
+  sem arquivo correspondente e já estava ausente do service worker gerado.
+  O build final emite 24 imagens internas em vez de 25. A imagem retirada
+  da emissão corresponde byte a byte à mochila pública.
+- Em cópias isoladas, o otimizador regenerou 35 imagens, uma a menos pela
+  deduplicação da mochila. Os arquivos regenerados correspondentes e o manifesto
+  foram idênticos ao resultado anterior com a mesma versão do Pillow. Passaram
+  a geração simulada de avatar com WebP real, o contrato de geração de chefão,
+  22 testes do otimizador de Storage e 50 verificações em PostgreSQL em memória.
+- Edge local, 1280 × 900, com animações estabilizadas e tráfego externo bloqueado:
+  capturas da landing, primeira tela da prévia de onboarding e inventário com
+  sessão simulada coincidiram pixel a pixel. As imagens carregadas também foram
+  comparadas por hash. O service worker serviu a mochila do cache após desconectar.
+  Outros estados de tela, autenticação real, pagamentos, OAuth e serviços pagos
+  ficaram fora da validação.
+- Commits de implementação: `e95b0e7` (resíduos e PWA) e `e8e6ece`
+  (duplicações, originais e referências). Documentação em commit separado.
