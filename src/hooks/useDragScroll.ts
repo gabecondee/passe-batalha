@@ -8,7 +8,7 @@ export function useDragScroll<T extends HTMLElement = HTMLDivElement>(
   externalRef?: RefObject<T>,
 ) {
   const internalRef = useRef<T | null>(null);
-  const ref = (externalRef ?? internalRef) as RefObject<T>;
+  const ref = externalRef ?? internalRef;
 
   useEffect(() => {
     const el = ref.current;
@@ -83,7 +83,7 @@ export function useDragScroll<T extends HTMLElement = HTMLDivElement>(
       el.removeEventListener('pointerleave', endDrag);
       el.removeEventListener('click', onClickCapture, true);
     };
-  }, []);
+  }, [ref]);
 
   return ref;
 }

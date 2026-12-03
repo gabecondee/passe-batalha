@@ -31,6 +31,8 @@ export function useMissionPersistence({ userId, setMissions, onProgressionChange
   const running = useRef(false);
   const version = useRef(0);
   const activeController = useRef<AbortController | null>(null);
+  // Invalidate every outstanding read, including reads started after the effect.
+  const invalidateReads = useCallback(() => { ++version.current; }, []);
 
   const refreshMissions = useCallback(async () => {
     if (!userId || active.current) return;
@@ -139,12 +141,12 @@ export function useMissionPersistence({ userId, setMissions, onProgressionChange
     setLoadError(null);
     void refreshMissions();
     return () => {
-      ++version.current;
+      invalidateReads();
       activeController.current?.abort();
       const attempt = active.current;
       if (attempt) { active.current = null; running.current = false; attempt.resolve(false); }
     };
-  }, [userId, refreshMissions, setMissions]);
+  }, [userId, refreshMissions, setMissions, invalidateReads]);
 
   useEffect(() => {
     const refresh = () => { void refreshMissions(); };

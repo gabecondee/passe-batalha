@@ -16,6 +16,8 @@ export function useXpBalance(userId?: string) {
   const currentUser = useRef(userId);
   currentUser.current = userId;
   const version = useRef(0);
+  // Cleanup must invalidate the latest request, rather than a captured counter.
+  const invalidateReads = useCallback(() => { ++version.current; }, []);
   const refresh = useCallback(async () => {
     if (!userId) return;
     const request = ++version.current;
@@ -52,12 +54,12 @@ export function useXpBalance(userId?: string) {
       if (['xp:refresh', 'achievement:unlocked', 'workout:changed', 'boss:hit'].includes(event.type)) void refresh();
     });
     return () => {
-      ++version.current;
+      invalidateReads();
       unsubscribe();
       window.removeEventListener('focus', focused);
       window.removeEventListener('online', focused);
     };
-  }, [refresh, userId]);
+  }, [refresh, userId, invalidateReads]);
 
   const own = snapshot.userId === userId;
   return { xp: own ? snapshot.xp : emptyXp(), ready: own && snapshot.ready,
