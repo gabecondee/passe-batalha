@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => {
     mode === "development" && componentTagger(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
       workbox: {
         // Artwork is cached when viewed, rather than all downloaded at installation.
         globIgnores: ['**/*.webp'],
