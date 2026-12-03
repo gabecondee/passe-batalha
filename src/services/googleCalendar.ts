@@ -6,7 +6,19 @@ export class GoogleCalendarError extends Error {
   constructor(message: string, public code?: string) { super(message); }
 }
 
-async function calendarRequest<T>(body: Record<string, unknown>): Promise<T> {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function errorDetails(value: unknown): { error?: string; code?: string } {
+  if (!isRecord(value)) return {};
+  return {
+    error: typeof value.error === 'string' ? value.error : undefined,
+    code: typeof value.code === 'string' ? value.code : undefined,
+  };
+}
+
+async function calendarRequest(body: Record<string, unknown>): Promise<unknown> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 30_000);
   let result: Awaited<ReturnType<typeof supabase.functions.invoke>>;
@@ -23,20 +35,30 @@ async function calendarRequest<T>(body: Record<string, unknown>): Promise<T> {
   if (error) {
     let details: { error?: string; code?: string } | undefined;
     if (error.context instanceof Response) {
-      details = await error.context.clone().json().catch(() => undefined);
+      const response: unknown = await error.context.clone().json().catch(() => undefined);
+      details = errorDetails(response);
     }
     throw new GoogleCalendarError(details?.error || 'Não foi possível acessar o Google Agenda. Verifique sua conexão e tente novamente.', details?.code);
   }
-  if (data?.error) throw new GoogleCalendarError(data.error, data.code);
-  return data as T;
+  const details = errorDetails(data);
+  if (details.error) throw new GoogleCalendarError(details.error, details.code);
+  return data;
 }
 
-export function getGoogleConnection(): Promise<{ connected: boolean; needsReconnect: boolean }> {
-  return calendarRequest({ action: 'status' });
+export async function getGoogleConnection(): Promise<{ connected: boolean; needsReconnect: boolean }> {
+  const data = await calendarRequest({ action: 'status' });
+  if (!isRecord(data) || typeof data.connected !== 'boolean' || typeof data.needsReconnect !== 'boolean') {
+    throw new GoogleCalendarError('Resposta inválida ao consultar a conexão com o Google Agenda.');
+  }
+  return { connected: data.connected, needsReconnect: data.needsReconnect };
 }
 
-export function startGoogleConnection(): Promise<{ authorizationUrl: string }> {
-  return calendarRequest({ action: 'connect', origin: window.location.origin });
+export async function startGoogleConnection(): Promise<{ authorizationUrl: string }> {
+  const data = await calendarRequest({ action: 'connect', origin: window.location.origin });
+  if (!isRecord(data) || typeof data.authorizationUrl !== 'string') {
+    throw new GoogleCalendarError('Resposta inválida ao iniciar a conexão com o Google Agenda.');
+  }
+  return { authorizationUrl: data.authorizationUrl };
 }
 
 export async function disconnectGoogleConnection(): Promise<void> {
@@ -73,6 +95,17 @@ interface GoogleEvent {
   end?: { dateTime?: string; date?: string };
   htmlLink?: string;
   recurrence?: string[];
+}
+
+function isGoogleEvent(value: unknown): value is GoogleEvent {
+  if (!isRecord(value) || typeof value.id !== 'string') return false;
+  const date = (part: unknown) => part === undefined || (isRecord(part)
+    && (part.dateTime === undefined || typeof part.dateTime === 'string')
+    && (part.date === undefined || typeof part.date === 'string'));
+  return ['summary', 'description', 'htmlLink'].every(key => value[key] === undefined || typeof value[key] === 'string')
+    && date(value.start) && date(value.end)
+    && (value.recurrence === undefined || (Array.isArray(value.recurrence)
+      && value.recurrence.every(item => typeof item === 'string')));
 }
 
 export function googleToAgenda(g: GoogleEvent): AgendaEvent | null {
@@ -136,14 +169,24 @@ export function agendaToGooglePayload(event: {
 // ---------- API ops ----------
 
 export async function listPrimaryEvents(): Promise<AgendaEvent[]> {
-  const data = await calendarRequest<{ items: GoogleEvent[] }>({ action: 'list' });
-  return (data.items ?? []).map(googleToAgenda).filter((event): event is AgendaEvent => event !== null);
+  const data = await calendarRequest({ action: 'list' });
+  if (!isRecord(data) || (data.items != null && (!Array.isArray(data.items) || !data.items.every(isGoogleEvent)))) {
+    throw new GoogleCalendarError('Resposta inválida ao listar eventos do Google Agenda.');
+  }
+  const items = data.items;
+  if (items == null) return [];
+  if (!Array.isArray(items) || !items.every(isGoogleEvent)) throw new GoogleCalendarError('Eventos inválidos.');
+  return items.map(googleToAgenda).filter((event): event is AgendaEvent => event !== null);
 }
 
 export async function createPrimaryEvent(
   event: { name: string; description?: string; date: string; time?: string },
 ): Promise<{ id: string; htmlLink?: string }> {
-  return calendarRequest({ action: 'create', event: agendaToGooglePayload(event) });
+  const data = await calendarRequest({ action: 'create', event: agendaToGooglePayload(event) });
+  if (!isRecord(data) || typeof data.id !== 'string' || (data.htmlLink !== undefined && typeof data.htmlLink !== 'string')) {
+    throw new GoogleCalendarError('Resposta inválida ao criar evento no Google Agenda.');
+  }
+  return { id: data.id, ...(typeof data.htmlLink === 'string' ? { htmlLink: data.htmlLink } : {}) };
 }
 
 export async function deletePrimaryEvent(googleCalendarId: string): Promise<void> {
