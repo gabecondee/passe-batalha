@@ -6,7 +6,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import { storageImageCachePattern } from "./src/lib/storageImageCache";
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const storageOrigin = env.VITE_SUPABASE_URL
     ? new URL(env.VITE_SUPABASE_URL).origin
@@ -29,6 +29,8 @@ export default defineConfig(({ mode }) => {
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
       workbox: {
+        // The dev server serves modules on demand; its worker directory contains no built assets.
+        ...(command === 'serve' ? { globPatterns: [] } : {}),
         // Artwork is cached when viewed, rather than all downloaded at installation.
         globIgnores: ['**/*.webp'],
         runtimeCaching: [{
@@ -64,6 +66,7 @@ export default defineConfig(({ mode }) => {
       manifest: {
         name: 'Passe de Batalha',
         short_name: 'Passe de Batalha',
+        lang: 'pt-BR',
         description: 'Gamifique sua vida e evolua em 5 áreas.',
         theme_color: '#0f172a', // Cor de fundo principal
         background_color: '#0f172a',

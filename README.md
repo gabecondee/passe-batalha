@@ -198,7 +198,11 @@ Migrations e SQLs foram preservados nesta higienização.
   Duas supressões antigas de hooks ainda exigem revisão dos fluxos de conquistas
   e conclusão automática de treino. Resultados e limites estão no
   [registro da higienização](docs/higienizacao-2026-12-02.md).
-- O build alerta sobre a ordem do `@import` das fontes e chunks grandes.
+- O build ainda alerta sobre o tamanho do chunk principal. Medir a carga inicial
+  e o efeito no PWA antes de dividir o código por rota.
+- A tipografia publicada usa as pilhas de fontes do CSS e do Tailwind, com as
+  fontes de fallback do sistema. O import antigo do Google Fonts era descartado
+  pelo build. Reintroduzi-lo carrega fontes diferentes e altera a aparência.
 - Os módulos abandonados confirmados foram removidos. Restam declarações locais
   em revisão e originais necessários à regeneração em `src/assets`; o original
   sem consumidor identificado fica em `src/assets/originals`. Ausência de import
