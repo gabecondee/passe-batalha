@@ -41,3 +41,6 @@ __pycache__/
 
 # Legacy scratch path for older local commands; use the system temporary directory.
 /.tmp/
+
+# Local dependency installation cache
+/.npm-cache/

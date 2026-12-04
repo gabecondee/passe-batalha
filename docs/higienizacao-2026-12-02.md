@@ -344,6 +344,28 @@ Backups privados continuam ocupando espaço deliberadamente.
 
 </details>
 
+## Auditoria visual e frontend — 03/12/2026
+
+Auditoria exclusivamente documental em
+[auditoria-frontend-2026-12-03/00_RESUMO_EXECUTIVO.md](auditoria-frontend-2026-12-03/00_RESUMO_EXECUTIVO.md),
+com 12 documentos, inventários de rotas/componentes, contratos funcionais,
+temas, contagens de estilos e evidências de dívida visual. Não houve alteração
+do código da aplicação, estilos, configurações, dependências ou banco pela
+auditoria. Alterações externas ocorridas durante a execução foram preservadas.
+
+Pendências para o planejamento visual: obter screenshots e validar teclado,
+zoom, leitores de tela, responsividade e os seis temas em ambiente isolado;
+confirmar contratos de prévia do onboarding e período do ranking; avaliar
+contraste, fontes, modais independentes e integração de temas do Sonner.
+Nenhuma página foi visualmente validada: a automação de navegador falhou.
+
+Verificação final: `npm run typecheck` aprovado; Vitest com 147 testes em
+31 arquivos aprovados; build aprovado com avisos de ordem do `@import` de
+fontes e tamanho do bundle; lint manteve 2 erros `no-explicit-any` nas Edge
+Functions `generate-boss:518` e `stripe-webhook:100`, além de 11 warnings
+de Fast Refresh. Os erros existentes foram documentados, sem correção nesta
+etapa. Fluxos autenticados, pagamentos, OAuth, IA e uploads não foram executados.
+
 ### Imagens: caminhos canônicos e original preservado
 
 - `files/bloqueio_constancia-1x.png` → `public/images/shop/bloqueio_constancia_1x.png` (cópia idêntica removida).
