@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { EnergyCheckin } from '@/components/dashboard/EnergyCheckin';
+import { EnergyHistoryCard } from '@/components/dashboard/EnergyHistoryCard';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { LevelUpOverlay } from '@/components/ui/LevelUpOverlay';
 import { SkillsRadar } from '@/components/dashboard/SkillsRadar';
@@ -10,7 +11,6 @@ import { XP_PER_ACTION, toISODate, weekDayOf } from '@/lib/missionRewards';
 import { isMissionActive } from '@/lib/missionStatus';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Zap,
   Flame,
   Star,
   Trophy,
@@ -22,7 +22,6 @@ import {
   Check,
   ShoppingCart,
   Gem,
-  X,
   User,
   Dumbbell
 } from 'lucide-react';
@@ -50,17 +49,6 @@ function getEnergyInfo(level: number) {
   return ENERGY_MESSAGES.find((e) => level <= e.max) ?? ENERGY_MESSAGES[ENERGY_MESSAGES.length - 1];
 }
 
-function getEnergyGradient(level: number): string {
-  if (level <= 3) return 'linear-gradient(90deg, hsl(0,75%,45%), hsl(15,80%,50%))';
-  if (level <= 6) return 'linear-gradient(90deg, hsl(40,90%,50%), hsl(50,90%,55%))';
-  return 'linear-gradient(90deg, hsl(140,70%,45%), hsl(120,65%,50%))';
-}
-function getEnergySolid(level: number): string {
-  if (level <= 3) return 'hsl(0,75%,55%)';
-  if (level <= 6) return 'hsl(45,90%,55%)';
-  return 'hsl(140,70%,50%)';
-}
-
 export default function Dashboard() {
   const { user, missions, attributes, completeMission, completeDailyAction,
     missionsLoading, missionsError, refreshMissions, missionMutationPending } = useGame();
@@ -69,7 +57,6 @@ export default function Dashboard() {
   const { eventsByDate, toggleComplete } = useAgenda();
   const navigate = useNavigate();
 
-  const [energyOpen, setEnergyOpen] = useState(false);
   const [agendaOpen, setAgendaOpen] = useState(false);
   const [missionsOpen, setMissionsOpen] = useState(false);
   const [bossOpen, setBossOpen] = useState(false);
@@ -220,57 +207,19 @@ export default function Dashboard() {
           </div>
         </motion.div>
 
-        {/* ===== ENERGY BAR (clickable) ===== */}
-        <motion.div
-          className="mt-3 rounded-xl border border-border bg-card/70 overflow-hidden"
-          initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}
-        >
-          <button onClick={() => setEnergyOpen((v) => !v)} className="w-full px-3 py-3 flex items-center gap-3 text-left">
-            <Zap className="w-5 h-5 shrink-0" style={{ color: getEnergySolid(energyLevel) }} />
-            <span className="text-[10px] tracking-[0.22em] text-muted-foreground uppercase shrink-0">Energia</span>
-            <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
-              <motion.div
-                className="h-full rounded-full"
-                style={{ background: getEnergyGradient(energyLevel), boxShadow: `0 0 10px ${getEnergySolid(energyLevel)}80` }}
-                initial={{ width: 0 }}
-                animate={{ width: `${(energyLevel / maxEnergyLevel) * 100}%` }}
-                transition={{ duration: 0.7 }}
-              />
+        <EnergyHistoryCard
+          today={todayISO}
+          level={energyLevel}
+          maxLevel={maxEnergyLevel}
+          recommendations={(
+            <div className="mt-2 space-y-2 text-muted-foreground">
+              <p>{energyInfo.description}</p>
+              <ul className="list-disc space-y-1 pl-4">
+                {energyInfo.activities.map(activity => <li key={activity}>{activity}</li>)}
+              </ul>
             </div>
-            <span className="text-xs font-display tabular-nums shrink-0" style={{ color: getEnergySolid(energyLevel) }}>
-              {energyLevel}/{maxEnergyLevel}
-            </span>
-          </button>
-          <AnimatePresence initial={false}>
-            {energyOpen && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.25 }}
-                className="overflow-hidden"
-              >
-                <div className="px-4 pb-4 pt-1 border-t border-border/50">
-                  <div className="flex items-start justify-between gap-3 mb-2">
-                    <p className="text-sm text-foreground/90">{energyInfo.description}</p>
-                    <button onClick={(e) => { e.stopPropagation(); setEnergyOpen(false); }} className="text-muted-foreground hover:text-foreground">
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground mb-2 font-display">Recomendações</p>
-                  <ul className="space-y-1.5">
-                    {energyInfo.activities.map((a, i) => (
-                      <li key={i} className="flex items-start gap-2 text-xs text-foreground/80">
-                        <span className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style={{ backgroundColor: getEnergySolid(energyLevel) }} />
-                        {a}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
+          )}
+        />
 
         {/* ===== SKILLS RADAR ===== */}
         <motion.div

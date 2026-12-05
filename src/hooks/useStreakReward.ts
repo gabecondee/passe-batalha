@@ -77,7 +77,7 @@ export function useStreakReward() {
     };
   }, [userId, refresh]);
 
-  const checkIn = useCallback((): Promise<StreakOutcome> => {
+  const checkIn = useCallback((now = new Date()): Promise<StreakOutcome> => {
     if (pending.current) return pending.current;
     if (!userId || isAuthLoading || confirmed.current.userId !== userId || !confirmed.current.ready || confirmed.current.error) {
       return Promise.reject(new Error('Atualize os dados da constância antes de realizar o check-in.'));
@@ -88,7 +88,7 @@ export function useStreakReward() {
     const operation = (async () => {
       try {
         const { result } = await updateEconomy(userId, row => {
-          const outcome = calculateCheckIn(fromRow(row, previousState));
+          const outcome = calculateCheckIn(fromRow(row, previousState), now);
           const next = outcome.state;
           return { result: outcome, update: outcome.alreadyCheckedToday ? null : {
             streak_days: next.streak_days, best_streak: next.best_streak,

@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Zap, ChevronRight } from 'lucide-react';
 import { emit } from '@/lib/eventBus';
 import { toISODate } from '@/lib/missionRewards';
 import { cn } from '@/lib/utils';
 import { useGame } from '@/contexts/GameContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { energyHistoryKey } from '@/hooks/useEnergyHistory';
 import { useStreakReward, type StreakOutcome } from '@/hooks/useStreakReward';
 import { StreakRewardScreen } from './StreakRewardScreen';
 import { toast } from 'sonner';
@@ -89,8 +92,20 @@ export function EnergyCheckin() {
   const [selected, setSelected] = useState<number | null>(null);
   const [step, setStep] = useState<'select' | 'result' | 'streak'>('select');
   const [streakOutcome, setStreakOutcome] = useState<StreakOutcome | null>(null);
-  const { setEnergy } = useGame();
+  const [confirmedAt, setConfirmedAt] = useState<Date>();
+  const { recordEnergyCheckin } = useGame();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
   const { state: streakState, checkIn, isLoading, error, isCheckingIn, refresh } = useStreakReward();
+  const { mutate: confirmEnergy, isPending: isSavingEnergy } = useMutation({
+    mutationFn: ({ level, now }: { level: number; now: Date }) => recordEnergyCheckin(toISODate(now), level),
+    onSuccess: (_, { now }) => {
+      void queryClient.invalidateQueries({ queryKey: energyHistoryKey(user?.id) });
+      setConfirmedAt(now);
+      setStep('result');
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
 
   useEffect(() => {
     emit({ type: 'ui:checkin-toggled', isOpen: open });
@@ -107,15 +122,13 @@ export function EnergyCheckin() {
   }, [isLoading, error, streakState.last_checkin_date]);
 
   const handleConfirm = () => {
-    if (selected === null) return;
-    setStep('result');
-    // Map 0-10 to energy (e.g. 0-100)
-    setEnergy(selected * 10);
+    if (selected === null || isSavingEnergy) return;
+    confirmEnergy({ level: selected, now: new Date() });
   };
 
   const handleGoToStreak = async () => {
     try {
-      const outcome = await checkIn();
+      const outcome = await checkIn(confirmedAt);
       setStreakOutcome(outcome);
       setStep('streak');
     } catch (failure) {
@@ -129,6 +142,7 @@ export function EnergyCheckin() {
     setTimeout(() => {
       setStep('select');
       setSelected(null);
+      setConfirmedAt(undefined);
       setStreakOutcome(null);
     }, 300);
   };
@@ -196,6 +210,7 @@ export function EnergyCheckin() {
                         {Array.from({ length: 11 }, (_, i) => (
                           <button
                             key={i}
+                            disabled={isSavingEnergy}
                             onClick={() => setSelected(i)}
                             className={cn(
                               'w-8 h-8 rounded-lg text-xs font-display transition-all duration-200 border',
@@ -253,7 +268,7 @@ export function EnergyCheckin() {
                     </AnimatePresence>
 
                     <button
-                      disabled={selected === null}
+                      disabled={selected === null || isSavingEnergy}
                       onClick={handleConfirm}
                       className={cn(
                         'w-full mt-6 py-3 rounded-xl font-display text-sm tracking-wider flex items-center justify-center gap-2 transition-all duration-200 border',
@@ -262,7 +277,7 @@ export function EnergyCheckin() {
                           : 'bg-muted/20 border-border/30 text-muted-foreground cursor-not-allowed'
                       )}
                     >
-                      CONFIRMAR
+                      {isSavingEnergy ? 'SALVANDO...' : 'CONFIRMAR'}
                       <ChevronRight className="w-4 h-4" />
                     </button>
                   </motion.div>

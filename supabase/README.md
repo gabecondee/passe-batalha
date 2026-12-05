@@ -102,6 +102,23 @@ Nenhuma função externa deve ser publicada ou acionada no ambiente descartável
 
 ## Evolução e adoção futura
 
+### Histórico diário de energia
+
+A migration [20261205191644_add_user_energy_checkins.sql](migrations/20261205191644_add_user_energy_checkins.sql)
+cria o histórico e a função usada na confirmação do check-in. Aplicar o arquivo
+uma vez no projeto principal antes de usar o novo fluxo conectado a ele. O
+histórico começa vazio e passa a receber as novas confirmações.
+
+O SQL foi validado em PostgreSQL 17.5 descartável com a definição de `profiles`,
+as políticas de perfil e o trigger de XP da baseline. Foram verificados os
+filtros por datas, o intervalo de notas de 0 a 10, a permissão por conta, a
+repetição no mesmo dia, o ajuste manual, o rollback e a exclusão em cascata.
+A confirmação autenticada pela Data API do projeto principal fica pendente
+até a aplicação da migration. Após a aplicação, regenerar os tipos oficiais
+do schema para incorporar o contrato incremental de energia.
+
+### Baseline candidata
+
 Novas migrations devem usar o identificador único gerado pela CLI e ser testadas
 na stack descartável. Os schemas e reparos já foram separados preservando hashes.
 Após equivalência e testes, avaliar a transferência das 14 migrations históricas

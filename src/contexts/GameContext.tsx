@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { Skill, Attribute, User, AttributeType, Mission } from '@/types/game';
 import { skills as initialSkills, currentUser as initialUser } from '@/data/mockData';
 import { toast } from 'sonner';
@@ -17,6 +17,7 @@ interface GameContextType {
   user: User;
   updateAvatar: (avatarUrl: string | null) => Promise<void>;
   setEnergy: (energy: number) => void;
+  recordEnergyCheckin: (date: string, level: number) => Promise<void>;
   
   // Onboarding
   hasCompletedOnboarding: boolean;
@@ -66,6 +67,8 @@ const attributeConfig: Record<AttributeType, { name: string; icon: string }> = {
 export function GameProvider({ children }: { children: React.ReactNode }) {
   const { user: authUser } = useAuth();
   const authUserId = authUser?.id;
+  const currentUserId = useRef(authUserId);
+  currentUserId.current = authUserId;
   const [skills, setSkills] = useState<Skill[]>(initialSkills);
   const [missions, setMissions] = useState<Mission[]>([]);
   const { xp: attributeXpBonus, ready: balanceReady, error: xpError, refresh: refreshXp } = useXpBalance(authUserId);
@@ -278,6 +281,20 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     }
   }, [authUser]);
 
+  const recordEnergyCheckin = useCallback(async (date: string, level: number) => {
+    if (!authUserId) throw new Error('Usuário não autenticado.');
+
+    const { data: energy, error } = await supabase.rpc('record_energy_checkin', {
+      p_user_id: authUserId,
+      p_checkin_date: date,
+      p_energy_level: level,
+    });
+
+    if (error || energy === null) throw new Error('Não foi possível salvar sua energia. Tente novamente.');
+    if (currentUserId.current !== authUserId) throw new Error('A sessão mudou. Atualize a página.');
+    setEnergyOverride(energy);
+  }, [authUserId]);
+
   const user = useMemo<User>(() => {
     // "XP das Skills" (per area, displayed on the radar and inventory) includes the
     // onboarding baseline. "XP de Progressão" (character level / XP bar) is completely
@@ -433,6 +450,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     user: customAvatar ? { ...user, avatar: customAvatar } : user,
     updateAvatar,
     setEnergy,
+    recordEnergyCheckin,
     hasCompletedOnboarding,
     completeOnboarding,
     levelUpData,
