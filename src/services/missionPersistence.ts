@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { Tables } from '@/integrations/supabase/types';
+import type { AppDatabase } from '@/integrations/supabase/missionTimeContract';
 import type { Mission, MissionType, AttributeType, MissionStatus, WeekDay } from '@/types/game';
 import { computeTotalReward, countOccurrences, parseMissionDate, toISODate, weekDayOf, XP_PER_ACTION } from '@/lib/missionRewards';
 import { getMissionState, getMissionProgress, isMissionActive, MISSION_ACTIVE_LIMITS } from '@/lib/missionStatus';
@@ -7,7 +7,7 @@ import { getMissionState, getMissionProgress, isMissionActive, MISSION_ACTIVE_LI
 export interface CreateMissionData {
   name: string; description: string; type: MissionType; attribute: AttributeType;
   xpReward: number; difficulty: number; timeLimit?: string;
-  dailyAction?: string; weekDays?: WeekDay[]; deadline?: string;
+  dailyAction?: string; dailyTime?: string; weekDays?: WeekDay[]; deadline?: string;
 }
 export type MissionOperation =
   | { kind: 'create'; id: string; data: CreateMissionData }
@@ -17,11 +17,15 @@ export type MissionOperation =
   | { kind: 'delete'; id: string }
   | { kind: 'progress'; id: string; progress: number };
 export interface MissionOperationResult { mission: Mission | null; already: boolean; xp: number }
-type Row = Tables<'missions'>;
+type Row = AppDatabase['public']['Tables']['missions']['Row'];
 type Patch = Partial<Pick<Row, 'status' | 'progress' | 'completed_dates' | 'last_daily_action_date'>>;
 
 export class MissionRuleError extends Error {
   constructor(message: string, public mission?: Mission) { super(message); }
+}
+
+function normalizeDailyTime(value?: string | null): string | undefined {
+  return value?.match(/^((?:[01]\d|2[0-3]):[0-5]\d)(?::00)?$/)?.[1];
 }
 
 export function mapMission(row: Row): Mission {
@@ -31,6 +35,7 @@ export function mapMission(row: Row): Mission {
     xpReward: row.xp_reward || 0, difficulty: row.difficulty,
     progress: Number(row.progress) || 0, status: (row.status || 'active') as MissionStatus,
     dailyAction: row.daily_action || undefined,
+    dailyTime: normalizeDailyTime(row.daily_time),
     weekDays: Array.isArray(row.week_days) ? row.week_days as WeekDay[] : undefined,
     completedDates: Array.isArray(row.completed_dates) ? row.completed_dates.filter((d): d is string => typeof d === 'string') : [],
     lastDailyActionDate: row.last_daily_action_date || undefined,
@@ -88,6 +93,8 @@ export async function executeMissionOperation(operation: MissionOperation, userI
     const existing = await read(operation.id, userId, signal);
     if (existing) return { mission: mapMission(existing), already: true, xp: 0 };
     const { data } = operation;
+    const dailyTime = normalizeDailyTime(data.dailyTime);
+    if (data.dailyTime && !dailyTime) throw new MissionRuleError('Escolha um horário válido.');
     const all = await loadConfirmedMissions(userId, signal);
     const limit = MISSION_ACTIVE_LIMITS[data.difficulty];
     if (limit != null && all.filter(m => m.difficulty === data.difficulty && isMissionActive(m)).length >= limit) {
@@ -105,6 +112,7 @@ export async function executeMissionOperation(operation: MissionOperation, userI
       type: data.type, attribute: data.attribute, difficulty: data.difficulty,
       xp_reward: computeTotalReward(data.difficulty, createdAt, data.deadline, data.weekDays),
       daily_action: data.dailyAction, week_days: data.weekDays, deadline: data.deadline,
+      ...(dailyTime ? { daily_time: dailyTime } : {}),
       status: 'active', progress: 0, completed_dates: [], created_at: createdAt,
     }).select('*').abortSignal(signal).maybeSingle();
     if (error) throw new Error(error.message);

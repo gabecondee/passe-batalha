@@ -114,8 +114,34 @@ describe('confirmed mission persistence', () => {
     } };
     const result = await executeMissionOperation(op, 'user', signal());
     expect(result.mission?.id).toBe('new-mission'); expect(db.rows[0].status).toBe('failed');
+    expect(result.mission?.dailyTime).toBeUndefined();
+    expect(db.rows.find(row => row.id === 'new-mission')).not.toHaveProperty('daily_time');
     await executeMissionOperation(op, 'user', signal());
     expect(db.inserts).toBe(1);
+  });
+  it('persists optional local time and normalizes the database value when reading the mission again', async () => {
+    const operation: MissionOperation = { kind: 'create', id: 'timed-mission', data: {
+      name: 'Nova', description: 'Nova', type: 'main', attribute: 'mental', difficulty: 3,
+      dailyAction: 'Estudar', dailyTime: '00:05', weekDays: ['qui'], deadline: '2026-10-30', xpReward: 0,
+    } };
+    const result = await executeMissionOperation(operation, 'user', signal());
+    expect(result.mission?.dailyTime).toBe('00:05');
+    expect(result.xp).toBe(0);
+    const stored = db.rows.find(row => row.id === operation.id);
+    expect(stored?.daily_time).toBe('00:05');
+    if (!stored) throw new Error('Missão não salva no teste.');
+    stored.daily_time = '00:05:00';
+    const missions = await loadConfirmedMissions('user', signal());
+    expect(missions.find(mission => mission.id === operation.id)?.dailyTime).toBe('00:05');
+    expect(missions.find(mission => mission.id === 'mission')?.dailyTime).toBeUndefined();
+  });
+  it('rejects an out-of-range time before inserting the mission', async () => {
+    const operation: MissionOperation = { kind: 'create', id: 'invalid-time', data: {
+      name: 'Nova', description: 'Nova', type: 'main', attribute: 'mental', difficulty: 3,
+      dailyAction: 'Estudar', dailyTime: '24:00', weekDays: ['qui'], deadline: '2026-10-30', xpReward: 0,
+    } };
+    await expect(executeMissionOperation(operation, 'user', signal())).rejects.toThrow('Escolha um horário válido.');
+    expect(db.inserts).toBe(0);
   });
   it('does not grant access to another users mission', async () => {
     await expect(executeMissionOperation({ kind: 'complete', id: 'mission' }, 'someone-else', signal())).rejects.toThrow('não encontrada');
