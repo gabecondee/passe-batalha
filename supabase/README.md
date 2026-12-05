@@ -102,6 +102,22 @@ Nenhuma função externa deve ser publicada ou acionada no ambiente descartável
 
 ## Evolução e adoção futura
 
+### Horário opcional em missões
+
+A migration [20261205195224_add_mission_daily_time.sql](migrations/20261205195224_add_mission_daily_time.sql)
+adiciona `missions.daily_time`, um horário local opcional em horas e minutos.
+Depois de aplicar o arquivo, abra **Missões**, escolha uma área e crie duas
+missões, uma com horário e outra sem. Recarregue a página e abra o resumo de
+cada missão para conferir o resultado.
+
+O SQL foi validado em PostgreSQL 17.5 descartável com a estrutura de `missions`,
+as políticas de acesso da baseline e o trigger de XP com destino sintético.
+Foram conferidos os registros antigos, os limites do horário e o isolamento por
+conta. A validação autenticada no banco principal e a regeneração dos tipos
+oficiais ficam pendentes até a aplicação da migration.
+
+### Baseline candidata
+
 Novas migrations devem usar o identificador único gerado pela CLI e ser testadas
 na stack descartável. Os schemas e reparos já foram separados preservando hashes.
 Após equivalência e testes, avaliar a transferência das 14 migrations históricas

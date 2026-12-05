@@ -6,7 +6,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { CalendarIcon, Star, Zap, Sparkles, Flame, Crown } from 'lucide-react';
+import { CalendarIcon, Clock, Star, Zap, Sparkles, Flame, Crown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format, differenceInCalendarDays, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -90,6 +90,16 @@ export function MissionSummaryDialog({ mission, open, onOpenChange }: Props) {
               {mission.dailyAction || '—'}
             </div>
           </section>
+
+          {mission.dailyTime && (
+            <section className="space-y-2">
+              <Label className="font-display uppercase tracking-wider text-sm">Horário</Label>
+              <p className="flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-2.5 text-sm tabular-nums">
+                <Clock aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
+                {mission.dailyTime}
+              </p>
+            </section>
+          )}
 
           {/* Frequência Semanal */}
           <section className="space-y-2">

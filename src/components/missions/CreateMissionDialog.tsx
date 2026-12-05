@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from 'react';
+import { useId, useState, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { useGame } from '@/contexts/GameContext';
@@ -143,6 +143,7 @@ const DIFFICULTY_LABEL: Record<number, string> = {
 
 export function CreateMissionDialog({ onCreate, defaultAttribute, customTrigger }: CreateMissionDialogProps) {
   const [open, setOpen] = useState(false);
+  const dailyTimeId = useId();
   const carouselRef = useRef<HTMLDivElement>(null);
   useDragScroll(carouselRef);
   const { missions, missionsLoading, missionsError, missionMutationPending } = useGame();
@@ -152,6 +153,7 @@ export function CreateMissionDialog({ onCreate, defaultAttribute, customTrigger 
   const initial = {
     objective: '',
     dailyAction: '',
+    dailyTime: '',
     weekDays: [] as WeekDay[],
     deadline: undefined as Date | undefined,
     difficultyIndex: 2,
@@ -230,6 +232,7 @@ export function CreateMissionDialog({ onCreate, defaultAttribute, customTrigger 
         xpReward: totalReward,
         difficulty: difficulty.level,
         dailyAction: form.dailyAction.trim(),
+        dailyTime: form.dailyTime || undefined,
         weekDays: form.weekDays,
         deadline: form.deadline?.toISOString(),
       });
@@ -299,6 +302,20 @@ export function CreateMissionDialog({ onCreate, defaultAttribute, customTrigger 
               value={form.dailyAction}
               onChange={(e) => setForm(p => ({ ...p, dailyAction: e.target.value }))}
               className="bg-background"
+            />
+          </section>
+
+          <section className="space-y-2">
+            <Label htmlFor={dailyTimeId} className="font-display uppercase tracking-wider text-sm">
+              Horário <span className="font-sans text-xs normal-case tracking-normal text-muted-foreground">(opcional)</span>
+            </Label>
+            <Input
+              id={dailyTimeId}
+              type="time"
+              step={60}
+              value={form.dailyTime}
+              onChange={(e) => setForm(p => ({ ...p, dailyTime: e.target.value }))}
+              className="bg-background [color-scheme:dark]"
             />
           </section>
 
@@ -474,7 +491,7 @@ export function CreateMissionDialog({ onCreate, defaultAttribute, customTrigger 
 
           {/* Resumo */}
           <AnimatePresence>
-            {(form.objective || form.dailyAction || form.weekDays.length > 0 || form.deadline) && (
+            {(form.objective || form.dailyAction || form.dailyTime || form.weekDays.length > 0 || form.deadline) && (
               <motion.section
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -484,6 +501,7 @@ export function CreateMissionDialog({ onCreate, defaultAttribute, customTrigger 
                 <p className="font-display uppercase tracking-wider text-xs text-primary mb-2">Resumo da missão</p>
                 <SummaryRow label="Objetivo" value={form.objective || '—'} />
                 <SummaryRow label="Ação diária" value={form.dailyAction || '—'} />
+                {form.dailyTime && <SummaryRow label="Horário" value={form.dailyTime} />}
                 <SummaryRow label="Frequência" value={weekDaysSummary} />
                 <SummaryRow
                   label="Prazo"
