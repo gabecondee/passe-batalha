@@ -131,6 +131,38 @@ Foram conferidos os registros antigos, os limites do horário e o isolamento por
 conta. A validação autenticada no banco principal e a regeneração dos tipos
 oficiais ficam pendentes até a aplicação da migration.
 
+### Etapas do dia em missões
+
+A migration [20261206124515_add_mission_daily_steps.sql](migrations/20261206124515_add_mission_daily_steps.sql)
+vem depois da migration de horário de missões. Ela cria as etapas e as marcações
+por data, e salva a nova missão com as etapas em uma única transação.
+
+Depois de aplicar, crie uma missão com etapas e abra o resumo em um dia previsto.
+Marque uma etapa, recarregue e confira se o check persistiu. Em outro dia
+previsto, confira que as etapas começam desmarcadas. Use **Concluir ação diária**
+para confirmar a conclusão e conferir o XP. Missões sem etapas usam o fluxo
+normal de criação e conclusão.
+
+O PostgreSQL 17.5 descartável validou a criação atômica, a repetição de pedidos,
+o isolamento por conta, a separação por data e o trigger de XP com destino
+sintético. A validação autenticada e a regeneração dos tipos oficiais ficam
+pendentes até a aplicação da migration no projeto principal.
+
+### Edição das etapas do dia
+
+A migration [20261207220410_version_mission_daily_steps.sql](migrations/20261207220410_version_mission_daily_steps.sql)
+depende das migrations de horário e de etapas. As tabelas e as permissões do
+checklist anterior permanecem disponíveis para clientes antigos. Uma tabela
+adicional guarda as listas editadas e suas marcações por data. A nova lista
+passa a valer no próximo dia programado dentro do prazo da missão. Os dias
+anteriores continuam usando a lista que estava em vigor, com suas marcações.
+
+Para validar no projeto principal, edite uma missão com duas etapas. Confira
+renomear, remover e adicionar pelo lápis. Repita com uma etapa já marcada hoje
+e confira a lista original no resumo de hoje e a nova lista no próximo dia
+programado.
+O teste no projeto principal é posterior à aplicação da migration.
+
 ### Baseline candidata
 
 Novas migrations devem usar o identificador único gerado pela CLI e ser testadas

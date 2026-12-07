@@ -68,8 +68,8 @@ function Hexagon({ children, className }: { children: React.ReactNode; className
 export default function Missions() {
   const [selectedArea, setSelectedArea] = useState<AttributeType | null>(null);
 
-  const { missions, createMission, startMission, completeMission, updateProgress, deleteMission,
-    missionsLoading, missionsError, refreshMissions } = useGame();
+  const { missions, createMission, editMission, startMission, completeDailyAction, updateProgress, deleteMission,
+    missionsLoading, missionsError, refreshMissions, missionMutationPending } = useGame();
   const loadNotice = missionsError
     ? <div role="alert" className="m-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">
         {missionsError} <button onClick={() => void refreshMissions()} className="underline">Tentar novamente</button>
@@ -101,8 +101,10 @@ export default function Missions() {
           missions={missions}
           onBack={() => setSelectedArea(null)}
           onCreate={createMission}
+          onEdit={editMission}
           onStart={startMission}
-          onComplete={completeMission}
+          onCompleteDaily={completeDailyAction}
+          pendingCompletion={missionMutationPending}
           onUpdateProgress={updateProgress}
           onDelete={deleteMission}
         />

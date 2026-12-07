@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useDragScroll } from '@/hooks/useDragScroll';
 import { Mission, AttributeType } from '@/types/game';
 import { CreateMissionDialog } from './CreateMissionDialog';
-import type { CreateMissionData } from '@/services/missionPersistence';
+import type { CreateMissionData, EditMissionData } from '@/services/missionPersistence';
 import { MissionSummaryDialog } from './MissionSummaryDialog';
 import {
   ArrowLeft,
@@ -18,6 +18,7 @@ import {
   Briefcase,
   Coins,
   Trash2,
+  Pencil,
   Target,
   Skull,
   Mountain,
@@ -34,8 +35,10 @@ interface AreaMissionsViewProps {
   missions: Mission[];
   onBack: () => void;
   onCreate: (data: CreateMissionData) => void | Promise<boolean>;
+  onEdit: (original: Mission, data: EditMissionData) => Promise<boolean>;
   onStart: (id: string) => void;
-  onComplete: (id: string) => void;
+  onCompleteDaily: (id: string) => Promise<boolean>;
+  pendingCompletion: boolean;
   onUpdateProgress: (id: string, progress: number) => void;
   onDelete: (id: string) => void;
 }
@@ -111,6 +114,9 @@ export function AreaMissionsView({
   missions,
   onBack,
   onCreate,
+  onEdit,
+  onCompleteDaily,
+  pendingCompletion,
   onDelete,
 }: AreaMissionsViewProps) {
   const cfg = AREA_CONFIG[attribute];
@@ -265,15 +271,13 @@ export function AreaMissionsView({
             return (
               <div
                 key={m.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => setSummaryMissionId(m.id)}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSummaryMissionId(m.id); } }}
                 className={cn(
-                  'group rounded-2xl border bg-card/50 backdrop-blur p-3 md:p-4 flex items-start gap-3 transition-colors cursor-pointer focus:outline-none',
+                  'relative group rounded-2xl border bg-card/50 backdrop-blur p-3 md:p-4 flex items-start gap-3',
                   borderTone,
                 )}
               >
+                <button type="button" aria-label={`Ver missão: ${m.name}`} onClick={() => setSummaryMissionId(m.id)}
+                  className="absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                 <Hexagon tone={state} difficultyColor={diff.color}>
                   {state === 'failed'
                     ? <XCircle className="w-6 h-6" />
@@ -303,7 +307,15 @@ export function AreaMissionsView({
                   <span className={cn('font-display text-sm md:text-base', xpClass)}>
                     +{m.xpReward}XP
                   </span>
-                  <div className="flex items-center gap-1">
+                  <div className="relative z-20 flex items-center gap-1">
+                    {state === 'active' && (
+                      <CreateMissionDialog edit={{ mission: m, onSave: onEdit }} customTrigger={
+                        <button type="button" aria-label={`Editar missão: ${m.name}`}
+                          className="grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-primary/10 hover:text-primary">
+                          <Pencil aria-hidden="true" className="size-4" />
+                        </button>
+                      } />
+                    )}
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -325,6 +337,8 @@ export function AreaMissionsView({
       <MissionSummaryDialog
         mission={summaryMission}
         open={!!summaryMission}
+        onCompleteDaily={onCompleteDaily}
+        pendingCompletion={pendingCompletion}
         onOpenChange={(o) => { if (!o) setSummaryMissionId(null); }}
       />
     </div>

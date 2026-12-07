@@ -10,11 +10,14 @@ import { CalendarIcon, Clock, Star, Zap, Sparkles, Flame, Crown } from 'lucide-r
 import { cn } from '@/lib/utils';
 import { format, differenceInCalendarDays, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { MissionDailySteps } from './MissionDailySteps';
 
 interface Props {
   mission: Mission | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCompleteDaily: (id: string) => Promise<boolean>;
+  pendingCompletion: boolean;
 }
 
 const WEEK_DAYS: { value: WeekDay; label: string }[] = [
@@ -46,7 +49,7 @@ const WEEK_DAY_FULL: Record<WeekDay, string> = {
   dom: 'Domingo', seg: 'Segunda', ter: 'Terça', qua: 'Quarta', qui: 'Quinta', sex: 'Sexta', sab: 'Sábado',
 };
 
-export function MissionSummaryDialog({ mission, open, onOpenChange }: Props) {
+export function MissionSummaryDialog({ mission, open, onOpenChange, onCompleteDaily, pendingCompletion }: Props) {
   if (!mission) return null;
 
   const difficulty = DIFFICULTIES[mission.difficulty] ?? DIFFICULTIES[1];
@@ -90,6 +93,8 @@ export function MissionSummaryDialog({ mission, open, onOpenChange }: Props) {
               {mission.dailyAction || '—'}
             </div>
           </section>
+
+          {open && <MissionDailySteps mission={mission} pendingCompletion={pendingCompletion} onComplete={() => onCompleteDaily(mission.id)} />}
 
           {mission.dailyTime && (
             <section className="space-y-2">

@@ -9,7 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useMissionPersistence } from '@/hooks/useMissionPersistence';
 import { emptyXp, useXpBalance } from '@/hooks/useXpBalance';
 import { MissionSaveDialog } from '@/components/missions/MissionSaveDialog';
-import type { CreateMissionData } from '@/services/missionPersistence';
+import type { CreateMissionData, EditMissionData } from '@/services/missionPersistence';
 import { saveProfileAvatar } from '@/services/profileAvatar';
 
 interface GameContextType {
@@ -45,6 +45,7 @@ interface GameContextType {
   missionMutationPending: boolean;
   refreshMissions: () => Promise<void>;
   createMission: (data: CreateMissionData) => Promise<boolean>;
+  editMission: (original: Mission, data: EditMissionData) => Promise<boolean>;
   startMission: (id: string) => Promise<boolean>;
   updateProgress: (id: string, progress: number) => Promise<boolean>;
   completeMission: (id: string) => Promise<boolean>;
@@ -423,7 +424,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const {
-    createMission, startMission, completeMission, completeDailyAction, updateProgress, deleteMission,
+    createMission, editMission, startMission, completeMission, completeDailyAction, updateProgress, deleteMission,
     missionsLoading, missionsError, refreshMissions, missionMutationPending, missionSaveState,
   } = useMissionPersistence({ userId: authUser?.id, setMissions, onProgressionChanged: refreshMissionXp });
   const refreshProfile = useCallback(async () => {
@@ -467,6 +468,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     missionMutationPending,
     refreshMissions,
     createMission,
+    editMission,
     startMission,
     updateProgress,
     completeMission,
