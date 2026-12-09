@@ -6,6 +6,12 @@ type MissionTimeFields = { daily_time?: string | null };
 export type AppDatabase = Database & {
   public: {
     Tables: {
+      mission_daily_orders: {
+        Row: { user_id: string; mission_ids: string[] };
+        Insert: { user_id: string; mission_ids?: string[] };
+        Update: { mission_ids?: string[] };
+        Relationships: [];
+      };
       missions: { Row: MissionTimeFields; Insert: MissionTimeFields; Update: MissionTimeFields };
       mission_daily_steps: {
         Row: { id: string; mission_id: string; position: number; label: string };

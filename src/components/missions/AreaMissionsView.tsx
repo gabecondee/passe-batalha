@@ -1,9 +1,14 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useDragScroll } from '@/hooks/useDragScroll';
 import { Mission, AttributeType } from '@/types/game';
 import { CreateMissionDialog } from './CreateMissionDialog';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { buttonVariants } from '@/components/ui/button';
 import type { CreateMissionData, EditMissionData } from '@/services/missionPersistence';
-import { MissionSummaryDialog } from './MissionSummaryDialog';
 import {
   ArrowLeft,
   Plus,
@@ -33,14 +38,9 @@ import { format, differenceInCalendarDays, parseISO } from 'date-fns';
 interface AreaMissionsViewProps {
   attribute: AttributeType;
   missions: Mission[];
-  onBack: () => void;
   onCreate: (data: CreateMissionData) => void | Promise<boolean>;
   onEdit: (original: Mission, data: EditMissionData) => Promise<boolean>;
-  onStart: (id: string) => void;
-  onCompleteDaily: (id: string) => Promise<boolean>;
-  pendingCompletion: boolean;
-  onUpdateProgress: (id: string, progress: number) => void;
-  onDelete: (id: string) => void;
+  onDelete: (id: string) => Promise<boolean>;
 }
 
 const AREA_CONFIG: Record<AttributeType, {
@@ -112,19 +112,14 @@ function deadlineLabel(m: Mission, state: MissionViewState): string {
 export function AreaMissionsView({
   attribute,
   missions,
-  onBack,
   onCreate,
   onEdit,
-  onCompleteDaily,
-  pendingCompletion,
   onDelete,
 }: AreaMissionsViewProps) {
   const cfg = AREA_CONFIG[attribute];
   const AreaIcon = cfg.icon;
   const [filter, setFilter] = useState<FilterKey>('all');
   const filterScrollRef = useDragScroll<HTMLDivElement>();
-  const [summaryMissionId, setSummaryMissionId] = useState<string | null>(null);
-  const summaryMission = missions.find(mission => mission.id === summaryMissionId) || null;
 
   // Show only main missions in the area list — daily actions are kept as a field inside each mission.
   const areaMissions = useMemo(
@@ -154,13 +149,13 @@ export function AreaMissionsView({
     <div className="max-w-2xl mx-auto space-y-5 pb-8">
       {/* Back button */}
       <div className="flex items-center gap-2 pt-2">
-        <button
-          onClick={onBack}
+        <Link
+          to="/missions"
           aria-label="Voltar"
           className="shrink-0 w-10 h-10 rounded-xl border border-border/60 bg-card/60 backdrop-blur flex items-center justify-center hover:border-primary/50 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-        </button>
+        </Link>
         <span className="text-sm text-muted-foreground">Voltar</span>
       </div>
 
@@ -276,7 +271,7 @@ export function AreaMissionsView({
                   borderTone,
                 )}
               >
-                <button type="button" aria-label={`Ver missão: ${m.name}`} onClick={() => setSummaryMissionId(m.id)}
+                <Link to={`/missions/${encodeURIComponent(m.id)}`} aria-label={`Ver missão: ${m.name}`}
                   className="absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
                 <Hexagon tone={state} difficultyColor={diff.color}>
                   {state === 'failed'
@@ -316,16 +311,29 @@ export function AreaMissionsView({
                         </button>
                       } />
                     )}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (window.confirm('Excluir esta missão?')) onDelete(m.id);
-                      }}
-                      className="p-1 text-muted-foreground/60 hover:text-red-400"
-                      aria-label="Excluir missão"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <button type="button" aria-label={`Excluir missão: ${m.name}`}
+                          className="grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
+                          <Trash2 aria-hidden="true" className="size-4" />
+                        </button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent className="w-[calc(100%_-_2rem)] max-w-sm rounded-xl p-4 sm:p-5">
+                        <AlertDialogHeader className="text-left">
+                          <AlertDialogTitle>Excluir missão?</AlertDialogTitle>
+                          <AlertDialogDescription className="break-words">
+                            A missão <strong className="font-medium text-foreground">“{m.name}”</strong> será excluída permanentemente.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter className="grid grid-cols-2 gap-2 sm:space-x-0">
+                          <AlertDialogCancel className="mt-0">Cancelar</AlertDialogCancel>
+                          <AlertDialogAction className={buttonVariants({ variant: 'destructive' })}
+                            onClick={() => void onDelete(m.id)}>
+                            Excluir
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </div>
                 </div>
               </div>
@@ -334,13 +342,6 @@ export function AreaMissionsView({
         </div>
       )}
 
-      <MissionSummaryDialog
-        mission={summaryMission}
-        open={!!summaryMission}
-        onCompleteDaily={onCompleteDaily}
-        pendingCompletion={pendingCompletion}
-        onOpenChange={(o) => { if (!o) setSummaryMissionId(null); }}
-      />
     </div>
   );
 }

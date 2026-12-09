@@ -37,3 +37,40 @@ O XP mantém o fluxo existente de atualização separada em `profiles`; não faz
 As condições de concorrência protegem as gravações deste fluxo. Não há trigger nova impedindo um cliente antigo ou outro escritor de sobrescrever a linha.
 
 Os testes cobrem confirmação pendente, falha de rede, timeout, nova tentativa, resposta perdida, concorrência, troca de conta, liberação de vaga e aproveitamento no encerramento. Não executam alterações no banco de produção.
+
+## Página da missão
+
+A lista por área abre `/missions/:id`. A página usa a missão já carregada pelo
+`GameContext` e o fluxo existente para concluir a ação diária com ou sem
+checklist. O link de volta reabre a lista da área.
+
+Os testes automatizados cobrem a navegação, a abertura direta, a conclusão e o
+retorno à área com dados simulados. Fica pendente a conferência em uma sessão
+autenticada no celular e no desktop.
+
+O calendário da página usa as datas concluídas, a frequência e o prazo da
+missão. Apenas dias programados que já passaram podem aparecer como não
+cumpridos. A ação confirmada atualiza o dia no calendário. A navegação por mês
+e a classificação dos dias são cobertas por testes com dados simulados.
+
+Na Home, tocar em uma missão com etapas abre o checklist no próprio cartão.
+A confirmação do último check registra a ação do dia. Se todas as etapas já
+estiverem marcadas e a ação continuar pendente, **Registrar ação de hoje**
+permite recuperar a conclusão. Missões sem etapas exibem **Concluir** no
+cartão. A página de detalhes continua acessível no menu **Missões**.
+
+A Home permite ordenar as missões pendentes arrastando a alça ou usando os
+botões de subir e descer. A ordem fica salva no Supabase por conta e é
+sincronizada entre dispositivos; missões ausentes no dia mantêm sua posição.
+Gravações concorrentes usam a última ordem confirmada. A migration
+`20261208221430_mission_daily_order.sql` precisa ser validada e adotada antes
+do cliente correspondente; não foi aplicada em produção nesta tarefa.
+O arraste por toque e a apresentação visual ainda precisam ser conferidos em
+uma sessão autenticada no celular e no desktop.
+
+Os filtros da Home combinam horário, dificuldade e área, sem alterar missões.
+As seleções vivem somente durante a visita e são limpas na mudança de data
+local. A ordenação é acessível no modo Reordenar e fica desativada enquanto
+existirem filtros ativos. O contador mostra resultados e total quando filtrado.
+Ficam pendentes a conferência visual e de teclado no navegador e o arraste por
+toque em celular autenticado; testes simulados não comprovam esses fluxos.

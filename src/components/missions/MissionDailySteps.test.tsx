@@ -44,8 +44,10 @@ it('keeps confirmed marks after reopening and starts the next scheduled day unch
   const complete = vi.fn(async () => true);
   const first = open(mission, complete);
   const checkbox = await screen.findByRole('checkbox', { name: 'Revisar palavras' });
-  fireEvent.click(checkbox);
+  expect(screen.getByText('Etapas concluídas (0 de 1)')).toBeInTheDocument();
+  fireEvent.click(screen.getByText('Revisar palavras'));
   await waitFor(() => expect(checkbox).toBeChecked());
+  expect(screen.getByText('Etapas concluídas (1 de 1)')).toBeInTheDocument();
   expect(complete).not.toHaveBeenCalled();
   first.unmount();
 

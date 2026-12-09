@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { EnergyCheckin } from '@/components/dashboard/EnergyCheckin';
 import { EnergyHistoryCard } from '@/components/dashboard/EnergyHistoryCard';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { LevelUpOverlay } from '@/components/ui/LevelUpOverlay';
 import { SkillsRadar } from '@/components/dashboard/SkillsRadar';
+import { DailyMissionOrder } from '@/components/dashboard/DailyMissionOrder';
+import { DailyMissionFilters } from '@/components/dashboard/DailyMissionFilters';
+import { useAuth } from '@/contexts/AuthContext';
 import { useGame } from '@/contexts/GameContext';
 import { useBoss } from '@/contexts/BossContext';
 import { useAgenda } from '@/hooks/useAgenda';
-import { XP_PER_ACTION, toISODate, weekDayOf } from '@/lib/missionRewards';
-import { isMissionActive } from '@/lib/missionStatus';
+import { toISODate } from '@/lib/missionRewards';
+import { countMissionFilters, emptyMissionFilters, filterDailyMissions, getTodayMissions } from '@/lib/dailyMissionFilters';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Flame,
@@ -19,7 +22,6 @@ import {
   Target,
   Calendar as CalendarIcon,
   Skull,
-  Check,
   ShoppingCart,
   Gem,
   User,
@@ -50,6 +52,7 @@ function getEnergyInfo(level: number) {
 }
 
 export default function Dashboard() {
+  const { user: authUser } = useAuth();
   const { user, missions, attributes, completeMission, completeDailyAction,
     missionsLoading, missionsError, refreshMissions, missionMutationPending } = useGame();
   const { getActiveBattles, getTodayBossAction, recordDayAction, getProgress } = useBoss();
@@ -59,6 +62,11 @@ export default function Dashboard() {
 
   const [agendaOpen, setAgendaOpen] = useState(false);
   const [missionsOpen, setMissionsOpen] = useState(false);
+  const [expandedMissionId, setExpandedMissionId] = useState<string | null>(null);
+  const [filters, setFilters] = useState(emptyMissionFilters);
+  const [reordering, setReordering] = useState(false);
+  const [orderReady, setOrderReady] = useState(false);
+  const [todayISO, setTodayISO] = useState(() => toISODate(new Date()));
   const [bossOpen, setBossOpen] = useState(false);
   const [recordingBossAction, setRecordingBossAction] = useState<string | null>(null);
 
@@ -77,14 +85,26 @@ export default function Dashboard() {
   const ringOffset = ringCircumference * (1 - xpProgress / 100);
 
   const now = new Date();
-  const todayWeekDay = weekDayOf(now);
-  const todayISO = toISODate(now);
-  const allDailyMissions = missions.filter((m) => {
-    if (!m.dailyAction || !isMissionActive(m, now)) return false;
-    if (m.weekDays?.length && !m.weekDays.includes(todayWeekDay)) return false;
-    return true;
-  });
-  const dailyMissions = allDailyMissions.filter((m) => !(m.completedDates ?? []).includes(todayISO));
+  const { scheduled: allDailyMissions, pending: dailyMissions } = getTodayMissions(missions, now);
+  const visibleMissions = filterDailyMissions(dailyMissions, filters);
+  const activeFilters = countMissionFilters(filters);
+  useEffect(() => {
+    let timer = 0;
+    const updateDate = () => {
+      const current = new Date();
+      setTodayISO(toISODate(current));
+      const nextDay = new Date(current.getFullYear(), current.getMonth(), current.getDate() + 1);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(updateDate, nextDay.getTime() - current.getTime() + 50);
+    };
+    updateDate();
+    window.addEventListener('focus', updateDate);
+    return () => { window.clearTimeout(timer); window.removeEventListener('focus', updateDate); };
+  }, []);
+  useEffect(() => { setFilters(emptyMissionFilters()); setExpandedMissionId(null); setReordering(false); }, [todayISO]);
+  useEffect(() => {
+    if (expandedMissionId && !visibleMissions.some(m => m.id === expandedMissionId)) setExpandedMissionId(null);
+  }, [expandedMissionId, visibleMissions]);
 
   const activeBattles = getActiveBattles();
   const currentStreak = economyReady ? streakRewardState.streak_days : '—';
@@ -320,54 +340,30 @@ export default function Dashboard() {
           icon={<Target className="w-5 h-5 text-cyan-400" />}
           iconBg="bg-cyan-500/15 border-cyan-500/40"
           title="Missões Diárias"
-          subtitle="Complete missões e ganhe XP"
-          countValue={dailyMissions.length}
+          subtitle={reordering ? 'Arraste ou use as setas' : 'Complete missões e ganhe XP'}
+          countValue={activeFilters ? `${visibleMissions.length} de ${dailyMissions.length}` : dailyMissions.length}
           countColor="text-cyan-400"
           open={missionsOpen}
           onToggle={() => setMissionsOpen((v) => !v)}
+          insetDivider
           delay={0.36}
         >
           {missionsError ? (
             <div role="alert" className="space-y-2 text-sm text-red-400">
               <p>{missionsError}</p><button onClick={() => void refreshMissions()} className="underline">Tentar novamente</button>
             </div>
-          ) : missionsLoading ? <p role="status" className="py-4 text-center text-sm text-muted-foreground">Carregando missões...</p> : allDailyMissions.length === 0 ? (
-            <div className="text-center py-6 space-y-3">
-              <p className="text-sm text-muted-foreground">
-                Nenhuma missão ativa.<br />
-                <span className="text-xs">Crie sua primeira missão para começar sua evolução.</span>
-              </p>
-              <button
-                onClick={() => navigate('/missions')}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-cyan-400/60 text-cyan-400 hover:bg-cyan-400/10 font-display text-xs tracking-[0.2em] uppercase transition"
-              >
-                <Target className="w-4 h-4" /> Criar missão
-              </button>
-            </div>
-          ) : dailyMissions.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">
-              Todas as missões diárias foram concluídas! 🎉
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {dailyMissions.map((m) => (
-                <button
-                  key={m.id}
-                  disabled={missionMutationPending}
-                  onClick={() => completeDailyAction(m.id)}
-                  className="w-full flex items-center gap-3 p-3 rounded-lg bg-muted/30 border border-border/50 hover:border-cyan-400/40 transition text-left"
-                >
-                  <div className="w-5 h-5 rounded-full border-2 border-cyan-400/40 flex items-center justify-center shrink-0">
-                    <Check className="w-3 h-3 text-cyan-400 opacity-0 group-hover:opacity-60" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-foreground truncate">{m.dailyAction}</p>
-                  </div>
-                  <span className="text-xs font-display text-cyan-400/80 shrink-0">+{XP_PER_ACTION[m.difficulty] ?? 0} XP</span>
-                </button>
-              ))}
-            </div>
-          )}
+          ) : missionsLoading ? <p role="status" className="py-4 text-center text-sm text-muted-foreground">Carregando missões...</p> : <>
+            {(dailyMissions.length >= 3 || activeFilters > 0 || reordering) && <DailyMissionFilters filters={filters} onChange={setFilters}
+              count={visibleMissions.length} reordering={reordering} orderReady={orderReady}
+              onReorder={() => { setExpandedMissionId(null); setReordering(current => !current); }} />}
+            {allDailyMissions.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">Nenhuma missão para hoje</p>
+              : dailyMissions.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">Tudo concluído hoje</p>
+              : visibleMissions.length === 0 ? <div className="py-4 text-center text-sm text-muted-foreground"><p>Nenhuma missão com esses filtros</p><button type="button" className="min-h-11 underline focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setFilters(emptyMissionFilters())}>Limpar filtros</button></div>
+              : <DailyMissionOrder key={authUser?.id ?? ''} userId={authUser?.id ?? ''} missions={visibleMissions}
+                pending={missionMutationPending} onComplete={completeDailyAction} expandedMissionId={expandedMissionId}
+                reordering={reordering} onOrderReady={setOrderReady}
+                onToggle={id => setExpandedMissionId(current => current === id ? null : id)} />}
+          </>}
         </CollapsibleCard>
 
         {/* ===== BATALHAS EM ANDAMENTO ===== */}
@@ -475,17 +471,18 @@ interface CollapsibleCardProps {
   title: string;
   subtitle: string;
   countLabel?: string;
-  countValue: number;
+  countValue: number | string;
   countColor: string;
   open: boolean;
   onToggle: () => void;
   delay?: number;
   children: React.ReactNode;
+  insetDivider?: boolean;
 }
 
 function CollapsibleCard({
   icon, iconBg, title, subtitle, countValue, countColor,
-  open, onToggle, delay = 0, children,
+  open, onToggle, delay = 0, children, insetDivider = false,
 }: CollapsibleCardProps) {
   return (
     <motion.div
@@ -502,7 +499,7 @@ function CollapsibleCard({
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <div className="rounded-lg border border-border/60 px-3 py-1 min-w-[48px] flex items-center justify-center">
-            <p className={cn('font-display text-lg leading-tight', countColor)}>{countValue}</p>
+            <p className={cn('font-display leading-tight whitespace-nowrap', typeof countValue === 'string' ? 'text-xs' : 'text-lg', countColor)}>{countValue}</p>
           </div>
           <motion.div animate={{ rotate: open ? 90 : 0 }} transition={{ duration: 0.2 }}>
             <ChevronRight className="w-5 h-5 text-muted-foreground" />
@@ -518,7 +515,7 @@ function CollapsibleCard({
             transition={{ duration: 0.25 }}
             className="overflow-hidden"
           >
-            <div className="px-3 pb-3 pt-1 border-t border-border/40">{children}</div>
+            <div className={cn('pb-3 pt-1 border-t border-border/40', insetDivider ? 'mx-3' : 'px-3')}>{children}</div>
           </motion.div>
         )}
       </AnimatePresence>
