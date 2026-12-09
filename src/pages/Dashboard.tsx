@@ -1,3 +1,6 @@
+import { useNutritionDay } from '@/hooks/useNutritionDay';
+import { NutritionRewardDialog } from '@/components/diet/NutritionRewardDialog';
+import type { AgendaEvent } from '@/types/agenda';
 import { useEffect, useState } from 'react';
 import { EnergyCheckin } from '@/components/dashboard/EnergyCheckin';
 import { EnergyHistoryCard } from '@/components/dashboard/EnergyHistoryCard';
@@ -59,6 +62,7 @@ export default function Dashboard() {
   const { state: streakRewardState, ready: economyReady, error: economyError, refresh: refreshEconomy } = useStreakReward();
   const { eventsByDate, toggleComplete } = useAgenda();
   const navigate = useNavigate();
+  const nutrition = useNutritionDay();
 
   const [agendaOpen, setAgendaOpen] = useState(false);
   const [missionsOpen, setMissionsOpen] = useState(false);
@@ -109,7 +113,9 @@ export default function Dashboard() {
   const activeBattles = getActiveBattles();
   const currentStreak = economyReady ? streakRewardState.streak_days : '—';
 
-  const todayEvents = eventsByDate(new Date());
+  const mealEvents: AgendaEvent[] = (nutrition.day?.meals ?? []).map(m => ({ id: m.id, name: m.name, time: m.time ?? undefined, category: 'health', date: nutrition.day?.day ?? '', recurrence: 'daily', source: 'meal', sourceId: m.id, completed: nutrition.day?.completed.includes(m.id), createdAt: '' }));
+  const todayEvents = [...eventsByDate(new Date()), ...mealEvents].sort((a,b) => (a.time ?? '').localeCompare(b.time ?? ''));
+  const completeEvent = (event: AgendaEvent) => event.source === 'meal' ? nutrition.checkMeal(event.id, !event.completed) : toggleComplete(event.id);
   const pendingTodayEvents = todayEvents.filter((e) => !e.completed);
 
   return (
@@ -271,6 +277,7 @@ export default function Dashboard() {
           onToggle={() => setAgendaOpen((v) => !v)}
           delay={0.3}
         >
+          {nutrition.error && <p role="alert" className="text-sm text-red-400">{nutrition.error} <button onClick={() => void nutrition.refresh()} className="underline">Tentar novamente</button></p>}
           {todayEvents.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-4">Nenhum compromisso para hoje.</p>
           ) : pendingTodayEvents.length === 0 ? (
@@ -287,20 +294,24 @@ export default function Dashboard() {
                   <div
                     className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
                     onClick={() => {
-                      if (evt.source === 'training' && evt.sourceId) {
+                      if (evt.source === 'meal') {
+                        navigate(`/diet/meal/${evt.id}`);
+                      } else if (evt.source === 'training' && evt.sourceId) {
                         navigate(`/training/${evt.sourceId}`);
                       } else if (evt.source === 'mission' && evt.sourceId) {
                         completeMission(evt.sourceId);
                       } else {
-                        toggleComplete(evt.id);
+                        completeEvent(evt);
                       }
                     }}
                   >
                     <button
                       type="button"
+                      aria-label={`Concluir ${evt.name}`}
+                      disabled={evt.source === 'meal' && nutrition.pending}
                       onClick={(e) => {
                         e.stopPropagation();
-                        toggleComplete(evt.id);
+                        completeEvent(evt);
                       }}
                       className="w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 border-amber-400/40 hover:bg-amber-400/20"
                     />
@@ -459,6 +470,7 @@ export default function Dashboard() {
         </CollapsibleCard>
       </div>
 
+      <NutritionRewardDialog open={nutrition.reward} onClose={nutrition.closeReward} meals={nutrition.day?.meals.length ?? 0} />
       <LevelUpOverlay level={user.level} show={false} onComplete={() => {}} />
     </MainLayout>
 

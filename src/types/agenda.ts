@@ -9,7 +9,7 @@ export type AgendaCategory =
 
 export type AgendaRecurrence = 'none' | 'daily' | 'weekly' | 'monthly';
 
-export type AgendaSource = 'manual' | 'mission' | 'training' | 'google';
+export type AgendaSource = 'manual' | 'mission' | 'training' | 'google' | 'meal';
 
 export interface AgendaEvent {
   id: string;

@@ -899,3 +899,13 @@ SHA-256 com valores fictícios. Também passaram o teste de avatar simulado,
 22 testes do otimizador de Storage, a regeneração isolada com relatório
 explícito e 50 verificações PostgreSQL usando o PGlite no destino externo.
 Nenhum procedimento administrativo remoto foi executado.
+
+### Dieta diária e água — 09/12/2026
+
+Implementados checks por refeição na Dieta e nos Compromissos da Home, macros somente das refeições confirmadas, recompensa única diária de 10 XP físico e pop-up reutilizando WorkoutResultDialog. Água em copos reversíveis de 500 ml, com histórico de 7/30/365 dias (média dos dias registrados por mês no anual). Dia definido no servidor em America/Sao_Paulo. O plano/nutrientes são congelados no primeiro check; mudanças posteriores entram no próximo dia. O frontend usa contrato incremental separado, sem edição dos tipos gerados.
+
+Migration local candidata: supabase/migrations/20261209220432_daily_nutrition_tracking.sql, criada pela CLI oficial em temporário e sem aplicação remota. Não adotar/publicar o frontend sem a migration correspondente. A migration depende do ledger atômico já existente. Produção permanece intocada; aplicação requer autorização específica conforme AGENTS.md.
+
+Validação: TypeScript passou; 212 testes Vitest passaram; build passou com avisos existentes de CSS @import e tamanho de chunk. PostgreSQL PGlite isolado passou para snapshot nutricional, recompensa única, repetição/desmarcar/remarcar, correção de água, entradas inválidas, RLS, anonimato e isolamento entre contas. ESLint dos arquivos desta implementação passou; lint global permanece com os 2 erros anteriores de no-explicit-any em generate-boss/index.ts:518 e stripe-webhook/index.ts:100, além de 11 warnings existentes. Arquivos dessas funções sem diff. Revisão de referências e git diff --check realizadas, alterações locais anteriores preservadas.
+
+Pendentes: aplicação autorizada no ambiente de destino, regeneração oficial dos tipos após adoção e validação visual/autenticada em navegador. Testes locais não comprovam esses fluxos nem concorrência real entre conexões; as operações do usuário são serializadas por lock do perfil no servidor.

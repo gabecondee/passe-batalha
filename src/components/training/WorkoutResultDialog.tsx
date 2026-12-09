@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, XCircle, Dumbbell, Clock, X } from 'lucide-react';
 
 interface WorkoutResultDialogProps {
+  activity?: 'workout' | 'diet';
   open: boolean;
   variant: 'success' | 'early-end';
   exercisesDone: number;
@@ -11,6 +12,7 @@ interface WorkoutResultDialogProps {
 }
 
 export function WorkoutResultDialog({
+  activity = 'workout',
   open,
   variant,
   exercisesDone,
@@ -87,10 +89,10 @@ export function WorkoutResultDialog({
               className="text-center font-display text-3xl font-black uppercase tracking-wider"
               style={{ color }}
             >
-              {isSuccess ? 'Treino Concluído!' : 'Treino Encerrado'}
+              {activity === 'diet' ? 'Dieta do dia concluída!' : isSuccess ? 'Treino Concluído!' : 'Treino Encerrado'}
             </h2>
             <p className="mx-auto mt-3 max-w-xs text-center text-sm text-muted-foreground">
-              {isSuccess
+              {activity === 'diet' ? 'Você completou todas as refeições previstas para hoje.' : isSuccess
                 ? 'Parabéns! Você completou seu treino com sucesso. Continue assim!'
                 : 'Você encerrou o treino antes de completar todos os exercícios.'}
             </p>
@@ -103,7 +105,7 @@ export function WorkoutResultDialog({
               <div className="flex flex-col items-center gap-2 p-5">
                 <Dumbbell className="h-6 w-6" style={{ color }} />
                 <span className="font-display text-[11px] uppercase tracking-widest text-muted-foreground">
-                  Exercícios
+                  {activity === 'diet' ? 'Refeições' : 'Exercícios'}
                 </span>
                 <div className="flex items-baseline gap-1">
                   <span className="font-display text-3xl font-black" style={{ color }}>
@@ -120,13 +122,13 @@ export function WorkoutResultDialog({
               >
                 <Clock className="h-6 w-6" style={{ color }} />
                 <span className="font-display text-[11px] uppercase tracking-widest text-muted-foreground">
-                  Duração
+                  {activity === 'diet' ? 'Progresso' : 'Duração'}
                 </span>
                 <div className="flex items-baseline gap-1">
                   <span className="font-display text-3xl font-black" style={{ color }}>
-                    {durationMin}
+                    {activity === 'diet' ? 100 : durationMin}
                   </span>
-                  <span className="text-xs text-muted-foreground">min</span>
+                  <span className="text-xs text-muted-foreground">{activity === 'diet' ? '%' : 'min'}</span>
                 </div>
               </div>
             </div>

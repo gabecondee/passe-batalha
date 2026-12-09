@@ -1,3 +1,7 @@
+import { useNutritionDay } from '@/hooks/useNutritionDay';
+import { NutritionRewardDialog } from '@/components/diet/NutritionRewardDialog';
+import { WaterIntake } from '@/components/diet/WaterIntake';
+import { Checkbox } from '@/components/ui/checkbox';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -80,6 +84,7 @@ export default function Diet() {
   const { user: gameUser } = useGame();
   const navigate = useNavigate();
   const { meals, addMeal } = useMeals();
+  const nutrition = useNutritionDay();
   const [plan, setPlan] = useState<DietPlan | null>(null);
   const [planDialog, setPlanDialog] = useState(false);
   const [mealDialog, setMealDialog] = useState(false);
@@ -122,7 +127,7 @@ export default function Diet() {
 
   const handleGenerate = async (p: DietPlan) => {
     setPlan(p);
-    
+
     if (user) {
       const computed = computeTargets(p);
       await supabase.from('diet_plans').insert({
@@ -161,22 +166,7 @@ export default function Diet() {
     [plan, currentWeight, currentHeight, currentAge],
   );
 
-  const consumed = useMemo(
-    () =>
-      meals.reduce(
-        (acc, m) => {
-          const s = sumMeal(m);
-          return {
-            kcal: acc.kcal + s.kcal,
-            carbs: acc.carbs + s.carbs,
-            protein: acc.protein + s.protein,
-            fat: acc.fat + s.fat,
-          };
-        },
-        { kcal: 0, carbs: 0, protein: 0, fat: 0 },
-      ),
-    [meals],
-  );
+  const consumed = useMemo(() => (nutrition.day?.meals ?? []).filter(m => nutrition.day?.completed.includes(m.id)).reduce((acc,m) => ({ kcal: acc.kcal+m.kcal, carbs: acc.carbs+m.carbs, protein: acc.protein+m.protein, fat: acc.fat+m.fat }), { kcal:0, carbs:0, protein:0, fat:0 }), [nutrition.day]);
 
   // Pie chart data: proportional macro breakdown by kcal contribution
   const macroKcal = {
@@ -237,6 +227,7 @@ export default function Diet() {
         </div>
 
 
+        {nutrition.error && <p role="alert">{nutrition.error} <button onClick={() => void nutrition.refresh()} className="underline">Tentar novamente</button></p>}
         {/* Consumo de Hoje Card */}
         <motion.section
           initial={{ opacity: 0, y: 16 }}
@@ -357,6 +348,8 @@ export default function Diet() {
             {plan ? 'Atualizar Plano de Dieta' : 'Novo Plano de Dieta'}
           </motion.button>
         </motion.section>
+        <p className="text-xs text-muted-foreground">O plano de hoje é preservado ao marcar a primeira refeição. Alterações posteriores no cadastro entram no próximo dia. O registro diário segue o horário de Brasília.</p>
+        <WaterIntake day={nutrition.day} pending={nutrition.pending} onCheck={nutrition.checkWater} />
 
         {/* Plano Atual */}
         <motion.section
@@ -369,7 +362,7 @@ export default function Diet() {
             Plano Atual
           </p>
 
-          {meals.length === 0 ? (
+          {(nutrition.day?.meals ?? meals).length === 0 ? (
             <div className="flex flex-col items-center rounded-2xl border border-dashed border-border/60 bg-background/30 px-6 py-10 text-center">
               <Apple className="mb-4 h-14 w-14 text-muted-foreground/50" strokeWidth={1.5} />
               <p className="font-display text-base uppercase tracking-widest text-muted-foreground">
@@ -382,11 +375,12 @@ export default function Diet() {
           ) : (
             <div className="space-y-2.5">
               <AnimatePresence initial={false}>
-                {meals.map((meal, i) => {
-                  const totals = sumMeal(meal);
+                {(nutrition.day?.meals ?? meals).map((meal, i) => {
+                  const current = meals.find(m => m.id === meal.id);
+                  const totals = nutrition.day?.meals.find(m => m.id === meal.id) ?? (current ? sumMeal(current) : { kcal: 0 });
                   const Icon = getMealIcon(meal.name);
                   return (
-                    <motion.button
+                    <motion.div
                       key={meal.id}
                       layout
                       initial={{ opacity: 0, x: -10 }}
@@ -395,27 +389,28 @@ export default function Diet() {
                       transition={{ delay: 0.03 * i }}
                       whileHover={{ scale: 1.01, y: -1 }}
                       whileTap={{ scale: 0.99 }}
-                      onClick={() => navigate(`/diet/meal/${meal.id}`)}
+
                       className="flex w-full items-center gap-3 rounded-2xl border border-border/60 bg-background/40 p-3.5 text-left backdrop-blur transition hover:border-primary/50 hover:shadow-[0_0_18px_hsl(var(--primary)/0.25)]"
                     >
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 text-primary">
                         <Icon className="h-5 w-5" />
                       </div>
-                      <div className="min-w-0 flex-1">
+                      <Checkbox aria-label={`Concluir ${meal.name}`} checked={nutrition.day?.completed.includes(meal.id) ?? false} disabled={nutrition.pending || !nutrition.day} onCheckedChange={checked => void nutrition.checkMeal(meal.id, checked === true)} />
+                      <button type="button" onClick={() => navigate(`/diet/meal/${meal.id}`)} className="min-w-0 flex-1 text-left">
                         <p className="truncate font-display text-sm uppercase tracking-wider text-foreground">
                           {meal.name}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {meal.time
                             ? `Horário: ${meal.time}`
-                            : `${meal.foods.length} ${meal.foods.length === 1 ? 'item' : 'itens'}`}
+                            : `${current?.foods.length ?? 0} itens`}
                         </p>
-                      </div>
+                      </button>
                       <div className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
                         {Math.round(totals.kcal)} kcal
                       </div>
                       <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                    </motion.button>
+                    </motion.div>
                   );
                 })}
               </AnimatePresence>
@@ -441,6 +436,7 @@ export default function Diet() {
         initial={plan ?? undefined}
       />
 
+      <NutritionRewardDialog open={nutrition.reward} onClose={nutrition.closeReward} meals={nutrition.day?.meals.length ?? 0} />
       <MealDialog open={mealDialog} onOpenChange={setMealDialog} onSave={handleCreateMeal} />
     </MainLayout>
   );
