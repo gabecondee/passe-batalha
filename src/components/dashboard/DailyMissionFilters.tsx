@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ListOrdered, SlidersHorizontal, X } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ReorderButton } from '@/components/ui/reorder-button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AREA_CONFIG, AREA_IDS, OTHER_AREA } from '@/lib/areaConfig';
@@ -69,9 +70,8 @@ export function DailyMissionFilters({ filters, onChange, count, reordering, onRe
         </Dialog>
       )}
       <span title={active ? 'Limpe os filtros para reordenar' : undefined} aria-describedby={active ? 'mission-reorder-filter-hint' : undefined} tabIndex={active ? 0 : undefined} className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <Button type="button" variant="ghost" className="min-h-11 px-2 text-xs" aria-describedby={active ? 'mission-reorder-filter-hint' : undefined} disabled={active > 0 || (!orderReady && !reordering)} onClick={onReorder}>
-          {!reordering && <ListOrdered aria-hidden="true" className="size-4" />}{reordering ? 'Concluir' : 'Reordenar'}
-        </Button>
+        <ReorderButton reordering={reordering} aria-describedby={active ? 'mission-reorder-filter-hint' : undefined}
+          disabled={active > 0 || (!orderReady && !reordering)} onClick={onReorder} />
         {active > 0 && <span id="mission-reorder-filter-hint" className="sr-only">Limpe os filtros para reordenar</span>}
       </span>
     </div>

@@ -66,5 +66,5 @@ export function useNutritionDay() {
   return { day: state?.owner === user?.id ? state?.value : undefined, pending, error, reward,
     closeReward: () => setReward(false), refresh: () => run(),
     checkMeal: (id: string, checked: boolean) => run('meal', id, undefined, checked),
-    checkWater: (slot: number, checked: boolean) => run('water', undefined, slot, checked) };
+    checkWater: (slot: number, checked: boolean) => run('water_range', undefined, slot, checked) };
 }

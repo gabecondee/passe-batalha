@@ -36,6 +36,7 @@ export function WaterIntake({ day, pending, onCheck }: { day?: NutritionDay; pen
     <div className="flex items-center justify-between"><h2 className="font-display text-primary">Ingestão de Água</h2>
       <button type="button" onClick={() => setOpen(true)} aria-label="Filtrar histórico de ingestão de água" className="p-3"><SlidersHorizontal className="h-5 w-5" /></button></div>
     <p className="text-sm text-muted-foreground">{((day?.water.length ?? 0) / 2).toLocaleString('pt-BR')} L registrados hoje · 500 ml por copo</p>
+    <p className="text-xs text-muted-foreground">Selecione um copo para preencher até ele. Para reduzir, toque no primeiro copo que deseja esvaziar.</p>
     <div className="flex flex-wrap gap-2">{Array.from({ length: slots }, (_, slot) => {
       const checked = day?.water.includes(slot) ?? false;
       return <button key={slot} type="button" disabled={pending || !day} aria-pressed={checked}

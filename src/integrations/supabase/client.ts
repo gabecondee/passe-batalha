@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { AppDatabase as EnergyHistoryDatabase } from './energyHistoryContract';
 import type { AppDatabase as MissionDatabase } from './missionContract';
+import type { TrainingOrderDatabase } from './trainingOrderContract';
 import type { NutritionDatabase } from './nutritionContract';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -35,7 +36,7 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-export const supabase = createClient<EnergyHistoryDatabase & MissionDatabase & NutritionDatabase>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+export const supabase = createClient<EnergyHistoryDatabase & MissionDatabase & TrainingOrderDatabase & NutritionDatabase>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   global: {
     fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
   },

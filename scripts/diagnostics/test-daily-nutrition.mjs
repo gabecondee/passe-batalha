@@ -23,6 +23,7 @@ try {
   const ledger = await readFile(new URL('../../supabase/migrations/20261015_atomic_xp_ledger.sql', import.meta.url), 'utf8');
   await db.exec(ledger.slice(ledger.indexOf('CREATE FUNCTION public.record_xp_event('), ledger.indexOf('-- An opening entry')));
   await db.exec(await readFile(new URL('../../supabase/migrations/20261209220432_daily_nutrition_tracking.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../../supabase/migrations/20261210230706_cumulative_water_selection.sql', import.meta.url), 'utf8'));
   await db.query('insert into auth.users values ($1),($2);', [user, other]);
   await db.query('insert into profiles(id) values ($1),($2)', [user, other]);
   await db.query("insert into meals values ($1,$3,'Breakfast','08:00'),($2,$3,'Lunch','12:00')", [first, second, user]);
@@ -38,6 +39,15 @@ try {
   await call('water', null, 0); await call('water', null, 0);
   assert.deepEqual((await call()).day.water, [0]);
   await call('water', null, 0, false); assert.deepEqual((await call()).day.water, []);
+  await call('water_range', null, 3);
+  assert.deepEqual((await call()).day.water, [0,1,2,3]);
+  await call('water_range', null, 3); // Retry must not add volume.
+  assert.deepEqual((await call()).day.water, [0,1,2,3]);
+  await call('water_range', null, 2, false);
+  assert.deepEqual((await call()).day.water, [0,1]);
+  await call('water_range', null, 0, false);
+  assert.deepEqual((await call()).day.water, []);
+  await assert.rejects(call('water_range', null, 200));
   await assert.rejects(call('water', null, -1));
   await assert.rejects(call('meal', other));
   await assert.rejects(db.query("update nutrition_days set water='{1}'"), { code: '42501' });

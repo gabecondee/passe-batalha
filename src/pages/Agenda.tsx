@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   addMonths,
   eachDayOfInterval,
@@ -20,16 +20,15 @@ import { ptBR } from 'date-fns/locale';
 import {
   ArrowLeft,
   Calendar as CalendarIcon,
+  CalendarDays,
+  Sun,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
   Hourglass,
-  LogOut,
   Pencil,
   Plus,
-  RefreshCw,
 } from 'lucide-react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { PageTransition } from '@/components/layout/PageTransition';
@@ -37,6 +36,7 @@ import { AddEventDialog } from '@/components/agenda/AddEventDialog';
 import { useAgenda } from '@/hooks/useAgenda';
 import { AGENDA_CATEGORIES, AgendaEvent } from '@/types/agenda';
 import { cn } from '@/lib/utils';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const WEEKDAY_SHORT = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SAB'];
 
@@ -86,47 +86,58 @@ export default function Agenda() {
     eventsByDate,
     categoriesMap,
     googleConnected,
-    googleLoading,
-    googleSyncing,
-    googleDisconnecting,
     googleError,
-    connectGoogleCalendar,
-    disconnectGoogleCalendar,
-    syncGoogleEvents,
   } = useAgenda();
 
   const [monthCursor, setMonthCursor] = useState(() => new Date());
   const [selectedDay, setSelectedDay] = useState<Date>(() => new Date());
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<AgendaEvent | null>(null);
-  const [todayOpen, setTodayOpen] = useState(true);
+  const [period, setPeriod] = useState('day');
+  const [expanded, setExpanded] = useState(false);
+  const [overdueOnly, setOverdueOnly] = useState(false);
 
   const renderTime = Date.now();
   const now = new Date(renderTime);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  // Aggregate counts across all events
   const counts = useMemo(() => {
-    const now = new Date(renderTime);
-    let pending = 0;
-    let done = 0;
+    const current = new Date(renderTime);
+    const weekStart = startOfWeek(current, { weekStartsOn: 0 });
+    const weekEnd = endOfWeek(current, { weekStartsOn: 0 });
+    let todayCount = 0;
+    let weekCount = 0;
     let overdue = 0;
-    events.forEach((e) => {
-      const s = statusOf(e, now);
-      if (s === 'pending') pending += 1;
-      else if (s === 'done') done += 1;
-      else overdue += 1;
+    events.forEach((event) => {
+      const date = parseISO(event.date);
+      if (!event.completed) {
+        if (isSameDay(date, current)) todayCount += 1;
+        if (date >= weekStart && date <= weekEnd) weekCount += 1;
+      }
+      if (statusOf(event, current) === 'overdue') overdue += 1;
     });
-    return { pending, done, overdue };
+    return { todayCount, weekCount, overdue };
   }, [events, renderTime]);
 
   const selectedIsToday = isSameDay(selectedDay, today);
-  const selectedDayEvents = useMemo(
-    () =>
-      eventsByDate(selectedDay).sort((a, b) => (a.time || '').localeCompare(b.time || '')),
-    [eventsByDate, selectedDay],
-  );
+  const todayActive = period === 'day' && selectedIsToday && !overdueOnly;
+  const weekActive = period === 'week' && isSameDay(startOfWeek(selectedDay, { weekStartsOn: 0 }), startOfWeek(today, { weekStartsOn: 0 })) && !overdueOnly;
+  const periodDays = useMemo(() => {
+    if (period === 'week') return eachDayOfInterval({ start: startOfWeek(selectedDay, { weekStartsOn: 0 }), end: endOfWeek(selectedDay, { weekStartsOn: 0 }) });
+    if (period === 'month') return eachDayOfInterval({ start: startOfMonth(monthCursor), end: endOfMonth(monthCursor) });
+    return [selectedDay];
+  }, [period, selectedDay, monthCursor]);
+  const overdueEvents = events.filter((event) => statusOf(event, now) === 'overdue').slice().sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
+  const listDays = overdueOnly ? [...new Set(overdueEvents.map((event) => event.date))].map((date) => parseISO(date)) : periodDays;
+  const eventGroups = listDays.map((date) => ({ date, events: overdueOnly ? overdueEvents.filter((event) => isSameDay(parseISO(event.date), date)) : eventsByDate(date) })).filter((group) => group.events.length > 0);
+  const eventCount = eventGroups.reduce((count, group) => count + group.events.length, 0);
+  let remaining = overdueOnly || period === 'day' || expanded ? eventCount : 10;
+  const visibleGroups = eventGroups.flatMap((group) => {
+    const visible = group.events.slice(0, remaining);
+    remaining -= visible.length;
+    return visible.length ? [{ ...group, events: visible }] : [];
+  });
 
   // Days (in current month view) that contain at least one overdue event.
   const overdueDayKeys = useMemo(() => {
@@ -163,198 +174,66 @@ export default function Agenda() {
     <MainLayout>
       <PageTransition>
         <div className="min-h-screen p-4 pb-24 max-w-2xl mx-auto space-y-5">
-          {/* Back button */}
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate(-1)}
-              className="w-11 h-11 rounded-xl border border-border/50 bg-card/60 backdrop-blur-sm flex items-center justify-center hover:bg-card/80 transition-colors"
-              aria-label="Voltar"
-            >
+          <div className="flex h-14 items-center gap-3">
+            <button type="button" onClick={() => navigate(-1)} className="w-11 h-11 rounded-xl border border-border/50 bg-card/60 flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label="Voltar">
               <ArrowLeft className="w-5 h-5 text-foreground" />
             </button>
-            <span className="text-sm text-muted-foreground">Voltar</span>
+            <CalendarIcon className="w-6 h-6 text-primary" />
+            <h1 className="font-display text-2xl tracking-wider uppercase text-primary">Agenda</h1>
           </div>
 
-          {/* Title + description (centered) */}
-          <div className="mt-8 text-center space-y-3">
-            <div className="flex items-center justify-center gap-3">
-              <CalendarIcon className="w-8 h-8 text-primary" />
-              <h1 className="font-display text-3xl md:text-4xl tracking-[0.2em] uppercase text-primary">
-                Agenda
-              </h1>
-            </div>
-            <p className="text-sm text-muted-foreground max-w-md mx-auto">
-              Organize seus compromissos e nunca perca o foco.
-            </p>
-          </div>
-
-          {/* Summary cards — stacked (icon top, label, value) */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm p-5"
-          >
-            <div className="grid grid-cols-3 gap-3">
-              <SummaryCard icon={Hourglass} label="Pendentes" value={counts.pending} color="text-primary" />
-              <SummaryCard icon={CheckCircle2} label="Concluídos" value={counts.done} color="text-emerald-400" />
-              <SummaryCard icon={Clock} label="Atrasados" value={counts.overdue} color="text-red-400" />
-            </div>
-          </motion.div>
-
-
-          {/* Google Calendar integration */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            {googleConnected ? (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-card/45 px-3 py-2">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="flex h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_10px_hsl(142_76%_36%/0.55)]" />
-                  <span className="truncate text-xs font-medium text-muted-foreground">
-                    Google Agenda conectado
-                  </span>
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => syncGoogleEvents()}
-                    disabled={googleLoading || googleSyncing}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/60 bg-background/60 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
-                    aria-label="Sincronizar Google Agenda"
-                    title="Sincronizar Google Agenda"
-                  >
-                    <RefreshCw className={cn('h-4 w-4', googleSyncing && 'animate-spin')} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => disconnectGoogleCalendar()}
-                    disabled={googleLoading || googleDisconnecting}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-500/30 bg-background/60 text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
-                    aria-label={googleDisconnecting ? 'Desconectando Google Agenda' : 'Desconectar Google Agenda'}
-                    title={googleDisconnecting ? 'Desconectando...' : 'Desconectar Google Agenda'}
-                  >
-                    {googleDisconnecting ? <RefreshCw className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => connectGoogleCalendar()}
-                disabled={googleLoading || googleSyncing}
-                className={cn(
-                  'w-full rounded-2xl border-2 border-primary/70 bg-primary/5 py-3.5 flex items-center justify-center gap-2 transition-all hover:bg-primary/10 active:scale-[0.99]',
-                  'shadow-[0_0_20px_hsl(var(--primary)/0.15)] hover:shadow-[0_0_28px_hsl(var(--primary)/0.3)]',
-                )}
-              >
-                <CalendarIcon className="w-4 h-4 text-primary" />
-                <span className="font-display text-sm uppercase tracking-wider text-primary">
-                  {googleLoading ? 'Verificando conexão...' : googleSyncing ? 'Conectando...' : 'Conectar com Google Agenda'}
-                </span>
-              </button>
-            )}
-            {googleError && <p role="alert" className="mt-2 text-xs text-red-400">{googleError}</p>}
-          </motion.div>
-
-          {/* Today section — collapsible */}
-          <motion.section
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm overflow-hidden"
-          >
-            <button
-              onClick={() => setTodayOpen((v) => !v)}
-              className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-white/[0.02] transition-colors"
-              aria-expanded={todayOpen}
-            >
-              <span className="font-display text-xs md:text-sm uppercase tracking-[0.2em] text-primary">
-                {selectedIsToday
-                  ? 'Compromissos de Hoje'
-                  : `Compromissos – ${format(selectedDay, 'dd/MM/yyyy')}`}
-              </span>
-              <motion.span
-                animate={{ rotate: todayOpen ? 0 : -90 }}
-                transition={{ duration: 0.2 }}
-                className="text-muted-foreground"
-              >
-                <ChevronDown className="w-4 h-4" />
-              </motion.span>
+          <div className="grid grid-cols-[1fr_1.3fr_1fr] items-center gap-1 rounded-xl border border-border/60 bg-card/60">
+            <button type="button" aria-pressed={todayActive} aria-label={`Hoje: ${counts.todayCount} ${counts.todayCount === 1 ? 'compromisso não concluído' : 'compromissos não concluídos'}`} onClick={() => { const current = new Date(); setSelectedDay(current); setMonthCursor(current); setPeriod('day'); setOverdueOnly(false); setExpanded(false); }} className={cn("min-w-0 min-h-11 flex flex-wrap items-center justify-center gap-x-1 rounded-md text-xs text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary", todayActive && "bg-muted/40")}>
+              <Sun aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" /> Hoje <span className="text-lg font-semibold text-primary">{counts.todayCount}</span>
             </button>
+            <button type="button" aria-pressed={weekActive} aria-label={`Esta semana: ${counts.weekCount} ${counts.weekCount === 1 ? 'compromisso não concluído' : 'compromissos não concluídos'}`} onClick={() => { const current = new Date(); setSelectedDay(current); setMonthCursor(current); setPeriod('week'); setOverdueOnly(false); setExpanded(false); }} className={cn("min-w-0 min-h-11 flex flex-wrap items-center justify-center gap-x-1 rounded-md text-xs text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary", weekActive && "bg-muted/40")}>
+              <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0" /> <span className="whitespace-nowrap">Esta semana</span> <span className="text-sm font-medium text-foreground">{counts.weekCount}</span>
+            </button>
+            <button type="button" aria-label={counts.overdue === 0 ? 'Nenhum compromisso atrasado' : `Atrasados: ${counts.overdue} ${counts.overdue === 1 ? 'compromisso pendente' : 'compromissos pendentes'} de qualquer data`} aria-pressed={overdueOnly} onClick={() => { setOverdueOnly((value) => !value); setExpanded(false); }} className={cn("min-w-0 min-h-11 flex flex-wrap items-center justify-center gap-x-1 rounded-md text-xs text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary", counts.overdue > 0 && "bg-destructive/10", overdueOnly && "ring-2 ring-inset ring-primary")}>
+              {counts.overdue > 0 ? <><Clock aria-hidden="true" className="h-4 w-4 shrink-0 text-destructive" /> Atrasados <span className="text-sm font-medium text-destructive">{counts.overdue}</span></> : <><CheckCircle2 aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-400" /> Em dia</>}
+            </button>
+          </div>
 
-            <AnimatePresence initial={false}>
-              {todayOpen && (
-                <motion.div
-                  key="today-content"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.25, ease: 'easeInOut' }}
-                  className="overflow-hidden"
-                >
-                  <div className="px-3 pb-3 space-y-2">
-                    {selectedDayEvents.length === 0 ? (
-                      <p className="text-center text-xs text-muted-foreground py-4">
-                        {selectedIsToday
-                          ? 'Nenhum compromisso para hoje.'
-                          : 'Nenhum compromisso para esta data.'}
-                      </p>
-                    ) : (
-                      selectedDayEvents.map((e) => (
-                        <TodayRow
-                          key={e.id}
-                          event={e}
-                          status={statusOf(e, now)}
-                          onToggle={() => toggleComplete(e.id)}
-                          onEdit={e.source === 'manual' ? () => openEdit(e) : undefined}
-                          categoriesMap={categoriesMap}
-                        />
-                      ))
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.section>
+          {googleError && <p role="alert" className="text-xs text-red-400">{googleError}</p>}
 
           {/* Monthly calendar */}
           <motion.section
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm p-4"
+            className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm px-2 py-2"
           >
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-1">
               <button
-                onClick={() => setMonthCursor(subMonths(monthCursor, 1))}
-                className="w-8 h-8 rounded-full hover:bg-white/5 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => { const next = subMonths(monthCursor, 1); setMonthCursor(next); setSelectedDay(startOfMonth(next)); setOverdueOnly(false); setExpanded(false); }}
+                className="w-11 h-11 rounded-full hover:bg-white/5 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 aria-label="Mês anterior"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="font-display text-sm uppercase tracking-wider text-foreground">
+              <span className="text-sm font-medium text-center text-foreground">
                 {format(monthCursor, "MMMM 'de' yyyy", { locale: ptBR })}
               </span>
               <button
-                onClick={() => setMonthCursor(addMonths(monthCursor, 1))}
-                className="w-8 h-8 rounded-full hover:bg-white/5 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => { const next = addMonths(monthCursor, 1); setMonthCursor(next); setSelectedDay(startOfMonth(next)); }}
+                className="w-11 h-11 rounded-full hover:bg-white/5 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 aria-label="Próximo mês"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-7 gap-1.5 text-center mb-2">
+            <div className="grid grid-cols-7 text-center mb-1">
               {WEEKDAY_SHORT.map((d) => (
                 <span
                   key={d}
-                  className="font-display text-[10px] uppercase tracking-wider text-muted-foreground py-1"
+                  className="font-display text-[11px] uppercase tracking-wider text-muted-foreground py-1"
                 >
                   {d}
                 </span>
               ))}
             </div>
 
-            <div className="grid grid-cols-7 gap-1.5">
+            <div className="grid grid-cols-7">
               {monthDays.map((d) => {
                 const inMonth = isSameMonth(d, monthCursor);
                 const isCurrent = isToday(d);
@@ -365,35 +244,25 @@ export default function Agenda() {
                 
                 return (
                   <button
+                    type="button"
                     key={d.toISOString()}
+                    aria-label={format(d, "d 'de' MMMM 'de' yyyy", { locale: ptBR }) + (dayEvents.length === 0 ? ', sem compromissos' : `, ${dayEvents.length} ${dayEvents.length === 1 ? 'compromisso' : 'compromissos'}`)}
+                    aria-pressed={isSameDay(d, selectedDay)}
                     onClick={() => {
                       setSelectedDay(d);
-                      setTodayOpen(true);
+                      if (!inMonth) { setMonthCursor(d); setOverdueOnly(false); setExpanded(false); }
                     }}
                     className={cn(
-                      'relative aspect-square rounded-xl border text-sm transition-all flex flex-col items-center justify-center',
-                      inMonth
-                        ? 'text-foreground border-border/40 bg-secondary/20 hover:border-primary/40'
-                        : 'text-muted-foreground/30 border-transparent bg-transparent',
-                      inMonth &&
-                        overdueDayKeys.has(format(d, 'yyyy-MM-dd')) &&
-                        'border-red-500/70 text-red-400 bg-red-500/10 shadow-[0_0_10px_hsl(0_84%_60%/0.35)]',
-                      isSameDay(d, selectedDay) &&
-                        inMonth &&
-                        !isCurrent &&
-                        'border-accent text-accent bg-accent/10',
-                      isCurrent &&
-                        inMonth &&
-                        'border-primary text-primary bg-primary/10 shadow-[0_0_12px_hsl(var(--primary)/0.4)]',
+                      'relative h-10 min-w-0 rounded-md text-sm flex flex-col items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary',
+                      inMonth ? 'text-foreground hover:bg-muted' : 'text-muted-foreground/40',
+                      isSameDay(d, selectedDay) && 'bg-primary/15',
+                      isCurrent && 'font-semibold text-primary',
                     )}
                   >
-                    <span className={cn("font-display", hasEvents && "mb-1")}>{format(d, 'd')}</span>
+                    <span>{format(d, 'd')}</span>
                     {hasEvents && inMonth && (
-                      <span className="absolute bottom-1.5 flex gap-0.5">
-                        <span className={cn(
-                          "w-1 h-1 rounded-full",
-                          overdueDayKeys.has(format(d, 'yyyy-MM-dd')) ? "bg-red-400" : "bg-primary"
-                        )} />
+                      <span aria-hidden="true" className="absolute bottom-0.5 flex gap-0.5">
+                        {Array.from({ length: Math.min(dayEvents.length, 3) }, (_, index) => <span key={index} className={cn('w-1 h-1 rounded-full', overdueDayKeys.has(format(d, 'yyyy-MM-dd')) ? 'bg-red-400' : 'bg-primary')} />)}
                       </span>
                     )}
                   </button>
@@ -401,6 +270,40 @@ export default function Agenda() {
               })}
             </div>
           </motion.section>
+
+          <section className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm p-4 space-y-4">
+            <h2 className="font-display text-sm uppercase tracking-[0.2em] text-primary">Compromissos</h2>
+            <Tabs value={period} onValueChange={(value) => { setPeriod(value); setExpanded(false); setOverdueOnly(false); }}>
+              <TabsList className="grid h-auto w-full grid-cols-3">
+                <TabsTrigger className="min-h-11" value="day">{selectedIsToday ? 'Hoje' : format(selectedDay, 'dd/MM')}</TabsTrigger>
+                <TabsTrigger className="min-h-11" value="week">Semana</TabsTrigger>
+                <TabsTrigger className="min-h-11" value="month">Mês</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            {overdueOnly && <button type="button" onClick={() => setOverdueOnly(false)} className="min-h-11 text-sm text-destructive focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label="Remover filtro de atrasados">Atrasados ×</button>}
+            {!overdueOnly && <p className="text-xs text-muted-foreground">
+              {period === 'day' ? format(selectedDay, "dd 'de' MMMM 'de' yyyy", { locale: ptBR }) : period === 'week' ? format(periodDays[0], 'dd/MM') + ' – ' + format(periodDays[periodDays.length - 1], 'dd/MM/yyyy') : format(monthCursor, "MMMM 'de' yyyy", { locale: ptBR })}
+            </p>}
+            <div className="space-y-4">
+              {eventGroups.length === 0 ? (
+                <p className="text-center text-xs text-muted-foreground py-4">
+                  {overdueOnly ? 'Nenhum compromisso atrasado' : period === 'week' ? 'Nenhum compromisso nesta semana' : period === 'month' ? 'Nenhum compromisso neste mês' : selectedIsToday ? 'Nenhum compromisso hoje' : 'Nenhum compromisso nesta data'}
+                </p>
+              ) : visibleGroups.map(({ date, events: dayEvents }) => (
+                <div key={format(date, 'yyyy-MM-dd')}>
+                  {(period !== 'day' || overdueOnly) && <h3 className="text-xs text-muted-foreground">{format(date, "dd 'de' MMMM", { locale: ptBR })}</h3>}
+                  {dayEvents.map((event) => <TodayRow key={event.id} event={event} status={statusOf(event, now)} onToggle={() => toggleComplete(event.id)} onEdit={event.source === 'manual' ? () => openEdit(event) : undefined} categoriesMap={categoriesMap} />)}
+                </div>
+              ))}
+              {!overdueOnly && period !== 'day' && eventCount > 10 && (
+                <button type="button" onClick={() => setExpanded((value) => !value)} className="min-h-11 text-sm text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  {expanded ? 'Ver menos' : 'Ver mais'}
+                </button>
+              )}
+            </div>
+          </section>
+
+
         </div>
 
 
@@ -432,36 +335,6 @@ export default function Agenda() {
   );
 }
 
-function SummaryCard({
-  icon: Icon,
-  label,
-  value,
-  color,
-}: {
-  icon: typeof Hourglass;
-  label: string;
-  value: number;
-  color: string;
-}) {
-  return (
-    <div className="flex flex-col items-center text-center gap-2 px-1">
-      <div
-        className={cn(
-          'w-11 h-11 rounded-full border flex items-center justify-center',
-          color.replace('text-', 'border-') + '/40',
-        )}
-      >
-        <Icon className={cn('w-5 h-5', color)} />
-      </div>
-      <span className="text-[11px] uppercase tracking-[0.15em] text-muted-foreground font-display">
-        {label}
-      </span>
-      <span className={cn('font-display text-xl font-bold', color)}>{value}</span>
-    </div>
-  );
-}
-
-
 function TodayRow({
   event,
   status,
@@ -478,42 +351,31 @@ function TodayRow({
   const meta = (categoriesMap && categoriesMap[event.category]) || AGENDA_CATEGORIES[event.category] || AGENDA_CATEGORIES.other;
   const s = STATUS_META[status];
   const StatusIcon = s.Icon;
+  const categoryColor = meta.color.split(/\s+/).find((value) => value.startsWith('text-')) || 'text-muted-foreground';
   return (
-    <div className={cn('flex items-center gap-3 rounded-xl border border-border/50 bg-card/40 p-2.5 transition-all')}>
+    <div className="flex min-h-11 items-center gap-2 border-t border-border/50">
       <button
+        type="button"
         onClick={onToggle}
         aria-label={`Marcar ${event.name} como ${event.completed ? 'pendente' : 'concluído'}`}
-        className={cn(
-          'w-11 h-11 shrink-0 rounded-xl border flex items-center justify-center transition-transform hover:scale-105',
-          s.ring,
-        )}
+        className="w-11 h-11 shrink-0 flex items-center justify-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
       >
         <StatusIcon className={cn('w-5 h-5', s.color)} />
       </button>
-      <div className={cn('font-display text-sm shrink-0 w-14', s.color)}>
-        {event.time ? event.time.slice(0, 5) : '--:--'}
+      <div className={cn('text-sm tabular-nums shrink-0', event.time ? 'text-primary' : 'text-muted-foreground')}>
+        {event.time ? event.time.slice(0, 5) : 'Dia todo'}
       </div>
-      <div className="min-w-0 flex-1">
-        <div
-          className={cn(
-            'truncate text-sm text-foreground',
-            event.completed && 'line-through opacity-60',
-          )}
-        >
+      <div className="min-w-0 flex-1 py-2">
+        <div className={cn('truncate text-sm font-medium text-foreground', event.completed && 'line-through opacity-60')}>
           {event.name}
         </div>
-        <span className="inline-block mt-1 rounded-md bg-secondary/60 px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
-          {meta.label}
-        </span>
+        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <span aria-hidden="true" className={cn('h-2 w-2 shrink-0 rounded-full bg-current', categoryColor)} />
+          <span className="truncate">{meta.label}</span>
+        </div>
       </div>
       {onEdit && (
-        <button
-          onClick={onEdit}
-          aria-label={`Editar ${event.name}`}
-          className={cn(
-            'w-9 h-9 shrink-0 rounded-full border border-border/60 flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary/60 transition-colors',
-          )}
-        >
+        <button type="button" onClick={onEdit} aria-label={`Editar ${event.name}`} className="w-11 h-11 shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
           <Pencil className="w-4 h-4" />
         </button>
       )}
