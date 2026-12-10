@@ -929,3 +929,11 @@ Pendentes: aplicação autorizada no ambiente de destino, regeneração oficial 
 Selecionar um copo agora preenche todos os anteriores em uma operação atômica; desmarcar remove o copo e os seguintes. Exemplo: quarto copo registra 2 L; desmarcar o terceiro deixa 1 L. Nova migration aditiva 20261210230706_cumulative_water_selection.sql, criada pela CLI oficial, substitui a função preservando a ação antiga water e adicionando water_range. Aplicar após daily_nutrition_tracking e antes de publicar este ajuste. Nenhuma operação remota executada.
 
 Validação: TypeScript, 213 testes Vitest e build passaram; PostgreSQL isolado confirmou seleção acumulada, repetição idempotente, redução, zerar e limites, além das regressões anteriores. Lint global mantém os mesmos 2 erros e 11 warnings do baseline. Revisão Git e de referências realizada. Aplicação da migration e validação visual/autenticada continuam pendentes.
+
+### Conclusão de eventos do Google Agenda
+
+A marcação de eventos importados usa a tabela agenda_events existente, sem migration, e preserva o estado ao reabrir a agenda. Typecheck, 216 testes e build passaram; o lint global mantém os dois erros e 11 avisos já registrados no baseline. Pendente: validar com usuário autenticado, Google Agenda conectado e banco compatível, incluindo recarregar, desmarcar e falha de rede. Nenhuma alteração foi aplicada em produção.
+
+### Entrada automática com sessão existente
+
+A página inicial aguarda a restauração da sessão e encaminha usuários autenticados para /app, mantendo a verificação de assinatura. Typecheck, 219 testes e build passaram; lint global permanece com os dois erros e 11 avisos do baseline. Pendente validar a abertura do aplicativo instalado e a restauração de sessão com uma conta real. Nenhuma publicação foi realizada.

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import {
   Backpack,
   CalendarDays,
@@ -8,6 +8,7 @@ import {
   Medal,
   NotebookText,
   LineChart,
+  Loader2,
   Salad,
   ShieldCheck,
   Skull,
@@ -78,9 +79,13 @@ const features = [
 ];
 
 export default function Landing() {
-  const { user } = useAuth();
-  const appHref = user ? '/app' : '/login';
-  const ctaLabel = user ? 'Abrir app' : 'Entrar';
+  const { user, isLoading } = useAuth();
+  if (isLoading) {
+    return <div role="status" aria-label="Verificando sessão" className="min-h-screen flex items-center justify-center bg-[#0c1830]"><Loader2 className="w-8 h-8 text-amber-500 animate-spin" /></div>;
+  }
+  if (user) return <Navigate to="/app" replace />;
+  const appHref = '/login';
+  const ctaLabel = 'Entrar';
 
   return (
     <main className="min-h-screen bg-[#050505] text-white">

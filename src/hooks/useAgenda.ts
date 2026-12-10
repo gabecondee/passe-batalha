@@ -87,12 +87,22 @@ function trainingDayFromDate(date: string | null | undefined): string | null {
   return TRAINING_INDEX_TO_KEY[parsed.getDay()] ?? null;
 }
 
+async function googleRecordId(userId: string, eventId: string): Promise<string> {
+  const input = new TextEncoder().encode(JSON.stringify(['agenda-google', userId, eventId]));
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', input)).slice(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x80;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export function useAgenda() {
   const { user } = useAuth();
   const currentUser = useRef(user?.id);
   currentUser.current = user?.id;
   const pendingWorkouts = useRef(new Map<string, string>());
   const savingWorkout = useRef(false);
+  const savingEvents = useRef(new Set<string>());
   useGame();
   const { plan: trainingPlan } = useTraining();
   
@@ -320,21 +330,33 @@ export function useAgenda() {
 
     if (!user) return;
     
-    // Manual events - update in Supabase
     const target = manualEvents.find(e => e.id === id);
-    if (!target) return;
-    
-    const newStatus = target.completed ? 'pending' : 'done';
-    
-    // Update local immediately for responsive UI
-    setManualEvents((prev) =>
-      prev.map((e) => (e.id === id ? { ...e, completed: !e.completed } : e))
-    );
-    
-    // Update DB
-    await supabase.from('agenda_events').update({ status: newStatus }).eq('id', id);
-    
-  }, [manualEvents, trainingLogs, user]);
+    const google = !target ? googleEvents.find(e => e.id === id) : undefined;
+    if ((!target && !google?.googleCalendarId) || savingEvents.current.has(id)) return;
+    savingEvents.current.add(id);
+    try {
+      if (target) {
+        const newStatus = target.completed ? 'pending' : 'done';
+        const { error } = await supabase.from('agenda_events').update({ status: newStatus }).eq('id', id).eq('user_id', user.id);
+        if (error) throw error;
+        if (currentUser.current === user.id) setManualEvents(prev => prev.map(e => e.id === id ? { ...e, completed: !target.completed } : e));
+      } else if (google?.googleCalendarId) {
+        const recordId = await googleRecordId(user.id, google.googleCalendarId);
+        const { error } = await supabase.from('agenda_events').upsert({
+          id: recordId, user_id: user.id, title: google.name, category: google.category,
+          event_date: google.date, event_time: google.time || null, description: google.description || null,
+          recurrence: google.recurrence, status: 'done', source: 'google',
+          google_calendar_id: google.googleCalendarId, google_calendar_link: google.googleCalendarLink || null,
+        }, { onConflict: 'id' });
+        if (error) throw error;
+        if (currentUser.current === user.id) setManualEvents(prev => [...prev.filter(e => e.id !== recordId), { ...google, id: recordId, completed: true }]);
+      }
+    } catch {
+      if (currentUser.current === user.id) toast.error('Não foi possível salvar o compromisso. Tente novamente.');
+    } finally {
+      savingEvents.current.delete(id);
+    }
+  }, [manualEvents, googleEvents, trainingLogs, user]);
 
   const updateEvent = useCallback(async (id: string, data: Partial<CreateInput>) => {
     if (!user) return;
@@ -461,7 +483,12 @@ export function useAgenda() {
         trainingStatus: status,
       };
     });
-    return [...manualEvents, ...uniqueGoogle, ...derivedMissionEvents, ...trainings];
+    const savedEvents = manualEvents.map(event => {
+      if (event.source !== 'google') return event;
+      const latest = googleEvents.find(g => g.googleCalendarId === event.googleCalendarId);
+      return latest ? { ...latest, id: event.id, completed: event.completed } : event;
+    });
+    return [...savedEvents, ...uniqueGoogle, ...derivedMissionEvents, ...trainings];
   }, [manualEvents, googleEvents, derivedMissionEvents, derivedTrainingEvents, trainingLogs]);
 
   const parseLocalDate = (dateStr: string): Date => {
