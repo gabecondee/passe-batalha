@@ -937,3 +937,7 @@ A marcação de eventos importados usa a tabela agenda_events existente, sem mig
 ### Entrada automática com sessão existente
 
 A página inicial aguarda a restauração da sessão e encaminha usuários autenticados para /app, mantendo a verificação de assinatura. Typecheck, 219 testes e build passaram; lint global permanece com os dois erros e 11 avisos do baseline. Pendente validar a abertura do aplicativo instalado e a restauração de sessão com uma conta real. Nenhuma publicação foi realizada.
+
+### Card de histórico de hidratação
+
+A Dieta mostra um card com o total de hoje e a média diária dos últimos sete dias registrados. Ao tocar no card, abre o relatório com gráfico e média diária de 7 dias, 30 dias ou do último ano. Dias registrados com zero entram na média. Os copos preservam a seleção acumulada. Typecheck, 220 testes e build passaram. O lint global repete os dois erros e 11 avisos do baseline. Pendente conferir visualmente a Dieta no aplicativo instalado com uma conta autenticada.
