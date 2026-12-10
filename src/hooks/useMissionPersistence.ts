@@ -5,7 +5,7 @@ import { emit } from '@/lib/eventBus';
 import { toISODate } from '@/lib/missionRewards';
 import {
   executeMissionOperation, loadConfirmedMissions, MissionRuleError,
-  type CreateMissionData, type MissionOperation,
+  type CreateMissionData, type EditMissionData, type MissionOperation,
 } from '@/services/missionPersistence';
 
 interface Options {
@@ -90,8 +90,8 @@ export function useMissionPersistence({ userId, setMissions, onProgressionChange
       if (kind === 'complete' && result.mission) {
         emit({ type: 'mission:completed', missionId: result.mission.id, xp: 0, area: result.mission.attribute });
       }
-      toast.success(result.already ? 'Registro já confirmado.' : {
-        create: '📜 Missão criada!', daily: '✅ Ação diária confirmada!', start: 'Missão iniciada!',
+      toast.success(result.already && kind !== 'edit' ? 'Registro já confirmado.' : {
+        create: '📜 Missão criada!', edit: 'Missão atualizada.', daily: '✅ Ação diária confirmada!', start: 'Missão iniciada!',
         complete: '✅ Missão concluída!', progress: 'Progresso salvo.', delete: 'Missão removida.',
       }[kind]);
       finish(attempt, true);
@@ -168,6 +168,7 @@ export function useMissionPersistence({ userId, setMissions, onProgressionChange
     missionMutationPending: operation !== null,
     missionSaveState: { saving, operation, error: saveError, retry, dismiss },
     createMission: (data: CreateMissionData) => run({ kind: 'create', id: crypto.randomUUID(), data }),
+    editMission: (original: Mission, data: EditMissionData) => run({ kind: 'edit', id: original.id, original, data }),
     startMission: (id: string) => run({ kind: 'start', id }),
     completeMission: (id: string) => run({ kind: 'complete', id }),
     completeDailyAction: (id: string) => run({ kind: 'daily', id, date: toISODate(new Date()) }),

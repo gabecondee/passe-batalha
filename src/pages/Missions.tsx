@@ -1,9 +1,10 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { MainLayout } from '@/components/layout/MainLayout';
 
 import { AreaMissionsView } from '@/components/missions/AreaMissionsView';
 import { useGame } from '@/contexts/GameContext';
-import { AttributeType } from '@/types/game';
+import { AREA_CONFIG, AREA_IDS as AREAS } from '@/lib/areaConfig';
 import { isMissionActive } from '@/lib/missionStatus';
 import {
   Crosshair,
@@ -17,23 +18,8 @@ import {
   Leaf,
   Gem,
   ChevronRight,
-  Dumbbell,
-  Brain,
-  Sparkles,
-  Briefcase,
-  Coins,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-const AREAS: AttributeType[] = ['physical', 'mental', 'spiritual', 'professional', 'financial'];
-
-const AREA_CONFIG: Record<AttributeType, { label: string; icon: typeof Dumbbell; color: string; bg: string; border: string }> = {
-  physical:     { label: 'FÍSICA',       icon: Dumbbell,  color: 'text-sky-400',      bg: 'bg-sky-400/10',      border: 'border-sky-400/30' },
-  mental:       { label: 'MENTAL',       icon: Brain,     color: 'text-violet-400',   bg: 'bg-violet-400/10',   border: 'border-violet-400/30' },
-  spiritual:    { label: 'ESPIRITUAL',   icon: Sparkles,  color: 'text-amber-300',    bg: 'bg-amber-300/10',    border: 'border-amber-300/30' },
-  professional: { label: 'PROFISSIONAL', icon: Briefcase, color: 'text-emerald-400',  bg: 'bg-emerald-400/10',  border: 'border-emerald-400/30' },
-  financial:    { label: 'FINANCEIRA',   icon: Coins,     color: 'text-orange-400',   bg: 'bg-orange-400/10',   border: 'border-orange-400/30' },
-};
 
 type Diff = {
   level: number;
@@ -66,9 +52,10 @@ function Hexagon({ children, className }: { children: React.ReactNode; className
 }
 
 export default function Missions() {
-  const [selectedArea, setSelectedArea] = useState<AttributeType | null>(null);
+  const [searchParams] = useSearchParams();
+  const selectedArea = AREAS.find(area => area === searchParams.get('area'));
 
-  const { missions, createMission, startMission, completeMission, updateProgress, deleteMission,
+  const { missions, createMission, editMission, deleteMission,
     missionsLoading, missionsError, refreshMissions } = useGame();
   const loadNotice = missionsError
     ? <div role="alert" className="m-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">
@@ -97,13 +84,11 @@ export default function Missions() {
       <MainLayout>
         {loadNotice}
         <AreaMissionsView
+          key={selectedArea}
           attribute={selectedArea}
           missions={missions}
-          onBack={() => setSelectedArea(null)}
           onCreate={createMission}
-          onStart={startMission}
-          onComplete={completeMission}
-          onUpdateProgress={updateProgress}
+          onEdit={editMission}
           onDelete={deleteMission}
         />
       </MainLayout>
@@ -200,9 +185,9 @@ export default function Missions() {
               const Icon = cfg.icon;
               const count = activeByArea[area] ?? 0;
               return (
-                <button
+                <Link
                   key={area}
-                  onClick={() => setSelectedArea(area)}
+                  to={`/missions?area=${area}`}
                   className={cn(
                     'w-full flex items-center gap-3 p-3 rounded-xl border bg-background/30 hover:bg-background/50 transition-all text-left',
                     'border-border/60 hover:border-primary/40',
@@ -218,7 +203,7 @@ export default function Missions() {
                     </div>
                   </div>
                   <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
-                </button>
+                </Link>
               );
             })}
           </div>

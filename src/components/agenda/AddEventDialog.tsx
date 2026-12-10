@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -70,6 +70,28 @@ export function AddEventDialog({
   const [recurrence, setRecurrence] = useState<AgendaRecurrence>('none');
   const [syncWithGoogle, setSyncWithGoogle] = useState(false);
   const [saving, setSaving] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const [dialogElement, setDialogElement] = useState<HTMLDivElement | null>(null);
+  const attachDialog = useCallback((element: HTMLDivElement | null) => {
+    dialogRef.current = element;
+    setDialogElement(element);
+  }, []);
+
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    if (!open || !viewport || !dialogElement) return;
+    const fitViewport = () => {
+      dialogElement.style.setProperty('--event-viewport-height', `${viewport.height}px`);
+      dialogElement.style.setProperty('--event-viewport-top', `${viewport.offsetTop}px`);
+    };
+    fitViewport();
+    viewport.addEventListener('resize', fitViewport);
+    viewport.addEventListener('scroll', fitViewport);
+    return () => {
+      viewport.removeEventListener('resize', fitViewport);
+      viewport.removeEventListener('scroll', fitViewport);
+    };
+  }, [dialogElement, open]);
 
   // Hydrate fields when opening for edit, or reset defaults when creating.
   useEffect(() => {
@@ -159,22 +181,31 @@ export function AddEventDialog({
           )}
         </DialogTrigger>
       ) : null}
-      <DialogContent className="!flex !flex-col w-[calc(100vw-1rem)] max-w-md overflow-x-hidden border-primary/30 bg-card">
-        <DialogHeader>
-          <DialogTitle className="font-display uppercase tracking-wider text-gradient-cyan">
-            {isEditing ? 'Editar Evento' : 'Novo Evento'}
+      <DialogContent ref={attachDialog}
+        className="!grid left-3 right-3 top-[calc(var(--event-viewport-top,0px)_+_var(--event-viewport-height,100dvh)/2)] mx-auto w-auto max-w-lg max-h-[calc(var(--event-viewport-height,100dvh)_-_1.5rem)] translate-x-0 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-xl bg-card p-0 transition-none data-[state=open]:animate-none data-[state=closed]:animate-none"
+        onOpenAutoFocus={(event) => {
+          if (window.matchMedia('(pointer: coarse)').matches) {
+            event.preventDefault();
+            dialogRef.current?.focus();
+          }
+        }}>
+        <DialogHeader className="shrink-0 px-4 pb-3 pt-4 text-left sm:px-5">
+          <DialogTitle className="pr-8 text-lg font-medium text-foreground/85">
+            {isEditing ? 'Editar evento' : 'Criar evento'}
           </DialogTitle>
+          <DialogDescription className="sr-only">Informe os dados do compromisso.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="evt-name">Nome do evento</Label>
+        <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden">
+          <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-5">
+          <div className="space-y-2">
+            <Label className="block text-sm font-normal text-muted-foreground" htmlFor="evt-name">Nome do evento</Label>
             <Input id="evt-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex: Treino de peito" />
           </div>
 
-          <div className="space-y-1.5">
-            <Label>Categoria</Label>
+          <div className="space-y-2">
+            <Label htmlFor="evt-category" className="block text-sm font-normal text-muted-foreground">Categoria</Label>
             <Select value={category} onValueChange={(v) => setCategory(v as AgendaCategory)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id="evt-category"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {categoriesList.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
@@ -185,15 +216,17 @@ export function AddEventDialog({
             </Select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5 flex flex-col">
-              <Label htmlFor="evt-date">Data</Label>
+          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+            <div className="min-w-0 space-y-2 flex flex-col">
+              <Label className="block text-sm font-normal text-muted-foreground" htmlFor="evt-date">Data</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
-                    variant={"outline"}
+                    id="evt-date"
+                    type="button"
+                    variant="outline"
                     className={cn(
-                      "w-full justify-start text-left font-normal border-border/50 bg-background hover:bg-muted/50 hover:text-foreground",
+                      "w-full justify-start px-2 text-left font-normal",
                       !date && "text-muted-foreground"
                     )}
                   >
@@ -214,16 +247,16 @@ export function AddEventDialog({
                 </PopoverContent>
               </Popover>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="evt-time">Horário</Label>
-              <Input id="evt-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            <div className="space-y-2">
+              <Label className="block text-sm font-normal text-muted-foreground" htmlFor="evt-time">Horário</Label>
+              <Input id="evt-time" type="time" step={60} className="min-w-0 px-2 [color-scheme:dark]" value={time} onChange={(e) => setTime(e.target.value)} />
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <Label>Recorrência</Label>
+          <div className="space-y-2">
+            <Label htmlFor="evt-recurrence" className="block text-sm font-normal text-muted-foreground">Recorrência</Label>
             <Select value={recurrence} onValueChange={(v) => setRecurrence(v as AgendaRecurrence)}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger id="evt-recurrence"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">Não repetir</SelectItem>
                 <SelectItem value="daily">Diário</SelectItem>
@@ -233,9 +266,9 @@ export function AddEventDialog({
             </Select>
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="evt-desc">Descrição (opcional)</Label>
-            <Textarea id="evt-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
+          <div className="space-y-2">
+            <Label className="block text-sm font-normal text-muted-foreground" htmlFor="evt-desc">Descrição (opcional)</Label>
+            <Textarea id="evt-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className="resize-none" />
           </div>
 
           {googleConnected && !isEditing && (
@@ -248,23 +281,26 @@ export function AddEventDialog({
             </label>
           )}
 
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-border/60 px-4 py-3 sm:px-5">
           <Button
             onClick={handleSave}
             disabled={saving}
-            className="w-full rounded-full bg-gradient-to-r from-primary to-accent font-display uppercase tracking-wider"
+            className="ml-auto"
           >
-            {saving ? 'Salvando...' : isEditing ? 'Salvar Evento' : 'Salvar Evento'}
+            {saving ? 'Salvando…' : isEditing ? 'Salvar alterações' : 'Criar evento'}
           </Button>
 
           {isEditing && onDelete && (
             <Button
               onClick={handleDelete}
               variant="outline"
-              className="w-full rounded-full border-red-500/60 bg-transparent text-red-400 hover:bg-red-500/10 hover:text-red-300 font-display uppercase tracking-wider"
+              className="border-destructive/60 text-destructive hover:bg-destructive/10"
             >
-              <Trash2 className="mr-2 h-4 w-4" /> Excluir Evento
+              <Trash2 className="mr-2 h-4 w-4" /> Excluir evento
             </Button>
           )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>

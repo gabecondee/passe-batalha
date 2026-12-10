@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { MuscleSelectorDialog } from '@/components/training/MuscleSelectorDialog';
 import { AddExerciseDialog, ExerciseDraft } from '@/components/training/AddExerciseDialog';
 import { ExerciseCard } from '@/components/training/ExerciseCard';
+import { ExerciseOrder } from '@/components/training/ExerciseOrder';
+import { applyExerciseOrder, useTrainingExerciseOrder } from '@/hooks/useTrainingExerciseOrder';
 import { MuscleIcon } from '@/components/training/MuscleIcon';
 import { WorkoutResultDialog } from '@/components/training/WorkoutResultDialog';
 import { cn } from '@/lib/utils';
@@ -51,8 +53,13 @@ export default function TrainingDay() {
     updateActiveWorkout,
     logWorkout,
   } = useTraining();
+  const { scope: orderScope, ids: exerciseIds, ready: orderReady, save: saveOrder } = useTrainingExerciseOrder(day);
   
-  const [workout, setWorkout] = useState<DayWorkout>({ muscles: [], exercises: [] });
+  const [workoutState, setWorkout] = useState<DayWorkout>({ muscles: [], exercises: [] });
+  const workout = useMemo(() => ({
+    ...workoutState,
+    exercises: applyExerciseOrder(workoutState.exercises, exerciseIds),
+  }), [workoutState, exerciseIds]);
   const [muscleOpen, setMuscleOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [started, setStarted] = useState(false);
@@ -485,16 +492,9 @@ export default function TrainingDay() {
           transition={{ delay: 0.1 }}
           className="space-y-3"
         >
-          <div className="flex items-baseline justify-between">
-            <h2 className="font-display text-sm uppercase tracking-[0.2em] text-muted-foreground">
-              Exercícios
-            </h2>
-            {workout.exercises.length > 0 && (
-              <span className="text-xs text-muted-foreground">
-                {workout.exercises.length} no total
-              </span>
-            )}
-          </div>
+          <h2 className="font-display text-sm uppercase tracking-[0.2em] text-muted-foreground">
+            Exercícios
+          </h2>
 
           <Button
             onClick={() => setAddOpen(true)}
@@ -527,17 +527,16 @@ export default function TrainingDay() {
               )}
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {workout.exercises.map((ex) => (
+            <ExerciseOrder key={orderScope} exercises={workout.exercises} ready={orderReady} save={saveOrder}
+              renderExercise={ex => (
                 <ExerciseCard
-                  key={ex.id}
                   exercise={ex}
                   onChange={handleUpdateExercise}
                   onDelete={() => handleDeleteExercise(ex.id)}
                   locked={locked}
                 />
-              ))}
-            </div>
+              )}
+            />
           )}
         </motion.section>
       </div>

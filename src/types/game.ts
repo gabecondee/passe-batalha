@@ -67,6 +67,7 @@ export interface Mission {
   difficulty: number;
   timeLimit?: string;
   dailyAction?: string;
+  dailyTime?: string; // HH:mm local
   weekDays?: WeekDay[];
   lastDailyActionDate?: string; // yyyy-MM-dd da última ação diária concluída
   completedDates?: string[]; // datas yyyy-MM-dd em que a ação diária foi concluída

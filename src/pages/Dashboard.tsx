@@ -1,16 +1,22 @@
-import { useState } from 'react';
+import { useNutritionDay } from '@/hooks/useNutritionDay';
+import { NutritionRewardDialog } from '@/components/diet/NutritionRewardDialog';
+import type { AgendaEvent } from '@/types/agenda';
+import { useEffect, useState } from 'react';
 import { EnergyCheckin } from '@/components/dashboard/EnergyCheckin';
+import { EnergyHistoryCard } from '@/components/dashboard/EnergyHistoryCard';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { LevelUpOverlay } from '@/components/ui/LevelUpOverlay';
 import { SkillsRadar } from '@/components/dashboard/SkillsRadar';
+import { DailyMissionOrder } from '@/components/dashboard/DailyMissionOrder';
+import { DailyMissionFilters } from '@/components/dashboard/DailyMissionFilters';
+import { useAuth } from '@/contexts/AuthContext';
 import { useGame } from '@/contexts/GameContext';
 import { useBoss } from '@/contexts/BossContext';
 import { useAgenda } from '@/hooks/useAgenda';
-import { XP_PER_ACTION, toISODate, weekDayOf } from '@/lib/missionRewards';
-import { isMissionActive } from '@/lib/missionStatus';
+import { toISODate } from '@/lib/missionRewards';
+import { countMissionFilters, emptyMissionFilters, filterDailyMissions, getTodayMissions } from '@/lib/dailyMissionFilters';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Zap,
   Flame,
   Star,
   Trophy,
@@ -19,10 +25,8 @@ import {
   Target,
   Calendar as CalendarIcon,
   Skull,
-  Check,
   ShoppingCart,
   Gem,
-  X,
   User,
   Dumbbell
 } from 'lucide-react';
@@ -50,28 +54,23 @@ function getEnergyInfo(level: number) {
   return ENERGY_MESSAGES.find((e) => level <= e.max) ?? ENERGY_MESSAGES[ENERGY_MESSAGES.length - 1];
 }
 
-function getEnergyGradient(level: number): string {
-  if (level <= 3) return 'linear-gradient(90deg, hsl(0,75%,45%), hsl(15,80%,50%))';
-  if (level <= 6) return 'linear-gradient(90deg, hsl(40,90%,50%), hsl(50,90%,55%))';
-  return 'linear-gradient(90deg, hsl(140,70%,45%), hsl(120,65%,50%))';
-}
-function getEnergySolid(level: number): string {
-  if (level <= 3) return 'hsl(0,75%,55%)';
-  if (level <= 6) return 'hsl(45,90%,55%)';
-  return 'hsl(140,70%,50%)';
-}
-
 export default function Dashboard() {
+  const { user: authUser } = useAuth();
   const { user, missions, attributes, completeMission, completeDailyAction,
     missionsLoading, missionsError, refreshMissions, missionMutationPending } = useGame();
   const { getActiveBattles, getTodayBossAction, recordDayAction, getProgress } = useBoss();
   const { state: streakRewardState, ready: economyReady, error: economyError, refresh: refreshEconomy } = useStreakReward();
   const { eventsByDate, toggleComplete } = useAgenda();
   const navigate = useNavigate();
+  const nutrition = useNutritionDay();
 
-  const [energyOpen, setEnergyOpen] = useState(false);
   const [agendaOpen, setAgendaOpen] = useState(false);
   const [missionsOpen, setMissionsOpen] = useState(false);
+  const [expandedMissionId, setExpandedMissionId] = useState<string | null>(null);
+  const [filters, setFilters] = useState(emptyMissionFilters);
+  const [reordering, setReordering] = useState(false);
+  const [orderReady, setOrderReady] = useState(false);
+  const [todayISO, setTodayISO] = useState(() => toISODate(new Date()));
   const [bossOpen, setBossOpen] = useState(false);
   const [recordingBossAction, setRecordingBossAction] = useState<string | null>(null);
 
@@ -90,19 +89,33 @@ export default function Dashboard() {
   const ringOffset = ringCircumference * (1 - xpProgress / 100);
 
   const now = new Date();
-  const todayWeekDay = weekDayOf(now);
-  const todayISO = toISODate(now);
-  const allDailyMissions = missions.filter((m) => {
-    if (!m.dailyAction || !isMissionActive(m, now)) return false;
-    if (m.weekDays?.length && !m.weekDays.includes(todayWeekDay)) return false;
-    return true;
-  });
-  const dailyMissions = allDailyMissions.filter((m) => !(m.completedDates ?? []).includes(todayISO));
+  const { scheduled: allDailyMissions, pending: dailyMissions } = getTodayMissions(missions, now);
+  const visibleMissions = filterDailyMissions(dailyMissions, filters);
+  const activeFilters = countMissionFilters(filters);
+  useEffect(() => {
+    let timer = 0;
+    const updateDate = () => {
+      const current = new Date();
+      setTodayISO(toISODate(current));
+      const nextDay = new Date(current.getFullYear(), current.getMonth(), current.getDate() + 1);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(updateDate, nextDay.getTime() - current.getTime() + 50);
+    };
+    updateDate();
+    window.addEventListener('focus', updateDate);
+    return () => { window.clearTimeout(timer); window.removeEventListener('focus', updateDate); };
+  }, []);
+  useEffect(() => { setFilters(emptyMissionFilters()); setExpandedMissionId(null); setReordering(false); }, [todayISO]);
+  useEffect(() => {
+    if (expandedMissionId && !visibleMissions.some(m => m.id === expandedMissionId)) setExpandedMissionId(null);
+  }, [expandedMissionId, visibleMissions]);
 
   const activeBattles = getActiveBattles();
   const currentStreak = economyReady ? streakRewardState.streak_days : '—';
 
-  const todayEvents = eventsByDate(new Date());
+  const mealEvents: AgendaEvent[] = (nutrition.day?.meals ?? []).map(m => ({ id: m.id, name: m.name, time: m.time ?? undefined, category: 'health', date: nutrition.day?.day ?? '', recurrence: 'daily', source: 'meal', sourceId: m.id, completed: nutrition.day?.completed.includes(m.id), createdAt: '' }));
+  const todayEvents = [...eventsByDate(new Date()), ...mealEvents].sort((a,b) => (a.time ?? '').localeCompare(b.time ?? ''));
+  const completeEvent = (event: AgendaEvent) => event.source === 'meal' ? nutrition.checkMeal(event.id, !event.completed) : toggleComplete(event.id);
   const pendingTodayEvents = todayEvents.filter((e) => !e.completed);
 
   return (
@@ -220,57 +233,19 @@ export default function Dashboard() {
           </div>
         </motion.div>
 
-        {/* ===== ENERGY BAR (clickable) ===== */}
-        <motion.div
-          className="mt-3 rounded-xl border border-border bg-card/70 overflow-hidden"
-          initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}
-        >
-          <button onClick={() => setEnergyOpen((v) => !v)} className="w-full px-3 py-3 flex items-center gap-3 text-left">
-            <Zap className="w-5 h-5 shrink-0" style={{ color: getEnergySolid(energyLevel) }} />
-            <span className="text-[10px] tracking-[0.22em] text-muted-foreground uppercase shrink-0">Energia</span>
-            <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
-              <motion.div
-                className="h-full rounded-full"
-                style={{ background: getEnergyGradient(energyLevel), boxShadow: `0 0 10px ${getEnergySolid(energyLevel)}80` }}
-                initial={{ width: 0 }}
-                animate={{ width: `${(energyLevel / maxEnergyLevel) * 100}%` }}
-                transition={{ duration: 0.7 }}
-              />
+        <EnergyHistoryCard
+          today={todayISO}
+          level={energyLevel}
+          maxLevel={maxEnergyLevel}
+          recommendations={(
+            <div className="mt-2 space-y-2 text-muted-foreground">
+              <p>{energyInfo.description}</p>
+              <ul className="list-disc space-y-1 pl-4">
+                {energyInfo.activities.map(activity => <li key={activity}>{activity}</li>)}
+              </ul>
             </div>
-            <span className="text-xs font-display tabular-nums shrink-0" style={{ color: getEnergySolid(energyLevel) }}>
-              {energyLevel}/{maxEnergyLevel}
-            </span>
-          </button>
-          <AnimatePresence initial={false}>
-            {energyOpen && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.25 }}
-                className="overflow-hidden"
-              >
-                <div className="px-4 pb-4 pt-1 border-t border-border/50">
-                  <div className="flex items-start justify-between gap-3 mb-2">
-                    <p className="text-sm text-foreground/90">{energyInfo.description}</p>
-                    <button onClick={(e) => { e.stopPropagation(); setEnergyOpen(false); }} className="text-muted-foreground hover:text-foreground">
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground mb-2 font-display">Recomendações</p>
-                  <ul className="space-y-1.5">
-                    {energyInfo.activities.map((a, i) => (
-                      <li key={i} className="flex items-start gap-2 text-xs text-foreground/80">
-                        <span className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style={{ backgroundColor: getEnergySolid(energyLevel) }} />
-                        {a}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
+          )}
+        />
 
         {/* ===== SKILLS RADAR ===== */}
         <motion.div
@@ -302,6 +277,7 @@ export default function Dashboard() {
           onToggle={() => setAgendaOpen((v) => !v)}
           delay={0.3}
         >
+          {nutrition.error && <p role="alert" className="text-sm text-red-400">{nutrition.error} <button onClick={() => void nutrition.refresh()} className="underline">Tentar novamente</button></p>}
           {todayEvents.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-4">Nenhum compromisso para hoje.</p>
           ) : pendingTodayEvents.length === 0 ? (
@@ -318,20 +294,24 @@ export default function Dashboard() {
                   <div
                     className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
                     onClick={() => {
-                      if (evt.source === 'training' && evt.sourceId) {
+                      if (evt.source === 'meal') {
+                        navigate(`/diet/meal/${evt.id}`);
+                      } else if (evt.source === 'training' && evt.sourceId) {
                         navigate(`/training/${evt.sourceId}`);
                       } else if (evt.source === 'mission' && evt.sourceId) {
                         completeMission(evt.sourceId);
                       } else {
-                        toggleComplete(evt.id);
+                        completeEvent(evt);
                       }
                     }}
                   >
                     <button
                       type="button"
+                      aria-label={`Concluir ${evt.name}`}
+                      disabled={evt.source === 'meal' && nutrition.pending}
                       onClick={(e) => {
                         e.stopPropagation();
-                        toggleComplete(evt.id);
+                        completeEvent(evt);
                       }}
                       className="w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 border-amber-400/40 hover:bg-amber-400/20"
                     />
@@ -371,54 +351,30 @@ export default function Dashboard() {
           icon={<Target className="w-5 h-5 text-cyan-400" />}
           iconBg="bg-cyan-500/15 border-cyan-500/40"
           title="Missões Diárias"
-          subtitle="Complete missões e ganhe XP"
-          countValue={dailyMissions.length}
+          subtitle={reordering ? 'Arraste ou use as setas' : 'Complete missões e ganhe XP'}
+          countValue={activeFilters ? `${visibleMissions.length} de ${dailyMissions.length}` : dailyMissions.length}
           countColor="text-cyan-400"
           open={missionsOpen}
           onToggle={() => setMissionsOpen((v) => !v)}
+          insetDivider
           delay={0.36}
         >
           {missionsError ? (
             <div role="alert" className="space-y-2 text-sm text-red-400">
               <p>{missionsError}</p><button onClick={() => void refreshMissions()} className="underline">Tentar novamente</button>
             </div>
-          ) : missionsLoading ? <p role="status" className="py-4 text-center text-sm text-muted-foreground">Carregando missões...</p> : allDailyMissions.length === 0 ? (
-            <div className="text-center py-6 space-y-3">
-              <p className="text-sm text-muted-foreground">
-                Nenhuma missão ativa.<br />
-                <span className="text-xs">Crie sua primeira missão para começar sua evolução.</span>
-              </p>
-              <button
-                onClick={() => navigate('/missions')}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-cyan-400/60 text-cyan-400 hover:bg-cyan-400/10 font-display text-xs tracking-[0.2em] uppercase transition"
-              >
-                <Target className="w-4 h-4" /> Criar missão
-              </button>
-            </div>
-          ) : dailyMissions.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">
-              Todas as missões diárias foram concluídas! 🎉
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {dailyMissions.map((m) => (
-                <button
-                  key={m.id}
-                  disabled={missionMutationPending}
-                  onClick={() => completeDailyAction(m.id)}
-                  className="w-full flex items-center gap-3 p-3 rounded-lg bg-muted/30 border border-border/50 hover:border-cyan-400/40 transition text-left"
-                >
-                  <div className="w-5 h-5 rounded-full border-2 border-cyan-400/40 flex items-center justify-center shrink-0">
-                    <Check className="w-3 h-3 text-cyan-400 opacity-0 group-hover:opacity-60" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-foreground truncate">{m.dailyAction}</p>
-                  </div>
-                  <span className="text-xs font-display text-cyan-400/80 shrink-0">+{XP_PER_ACTION[m.difficulty] ?? 0} XP</span>
-                </button>
-              ))}
-            </div>
-          )}
+          ) : missionsLoading ? <p role="status" className="py-4 text-center text-sm text-muted-foreground">Carregando missões...</p> : <>
+            {(dailyMissions.length >= 3 || activeFilters > 0 || reordering) && <DailyMissionFilters filters={filters} onChange={setFilters}
+              count={visibleMissions.length} reordering={reordering} orderReady={orderReady}
+              onReorder={() => { setExpandedMissionId(null); setReordering(current => !current); }} />}
+            {allDailyMissions.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">Nenhuma missão para hoje</p>
+              : dailyMissions.length === 0 ? <p className="py-4 text-center text-sm text-muted-foreground">Tudo concluído hoje</p>
+              : visibleMissions.length === 0 ? <div className="py-4 text-center text-sm text-muted-foreground"><p>Nenhuma missão com esses filtros</p><button type="button" className="min-h-11 underline focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setFilters(emptyMissionFilters())}>Limpar filtros</button></div>
+              : <DailyMissionOrder key={authUser?.id ?? ''} userId={authUser?.id ?? ''} missions={visibleMissions}
+                pending={missionMutationPending} onComplete={completeDailyAction} expandedMissionId={expandedMissionId}
+                reordering={reordering} onOrderReady={setOrderReady}
+                onToggle={id => setExpandedMissionId(current => current === id ? null : id)} />}
+          </>}
         </CollapsibleCard>
 
         {/* ===== BATALHAS EM ANDAMENTO ===== */}
@@ -514,6 +470,7 @@ export default function Dashboard() {
         </CollapsibleCard>
       </div>
 
+      <NutritionRewardDialog open={nutrition.reward} onClose={nutrition.closeReward} meals={nutrition.day?.meals.length ?? 0} />
       <LevelUpOverlay level={user.level} show={false} onComplete={() => {}} />
     </MainLayout>
 
@@ -526,17 +483,18 @@ interface CollapsibleCardProps {
   title: string;
   subtitle: string;
   countLabel?: string;
-  countValue: number;
+  countValue: number | string;
   countColor: string;
   open: boolean;
   onToggle: () => void;
   delay?: number;
   children: React.ReactNode;
+  insetDivider?: boolean;
 }
 
 function CollapsibleCard({
   icon, iconBg, title, subtitle, countValue, countColor,
-  open, onToggle, delay = 0, children,
+  open, onToggle, delay = 0, children, insetDivider = false,
 }: CollapsibleCardProps) {
   return (
     <motion.div
@@ -553,7 +511,7 @@ function CollapsibleCard({
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <div className="rounded-lg border border-border/60 px-3 py-1 min-w-[48px] flex items-center justify-center">
-            <p className={cn('font-display text-lg leading-tight', countColor)}>{countValue}</p>
+            <p className={cn('font-display leading-tight whitespace-nowrap', typeof countValue === 'string' ? 'text-xs' : 'text-lg', countColor)}>{countValue}</p>
           </div>
           <motion.div animate={{ rotate: open ? 90 : 0 }} transition={{ duration: 0.2 }}>
             <ChevronRight className="w-5 h-5 text-muted-foreground" />
@@ -569,7 +527,7 @@ function CollapsibleCard({
             transition={{ duration: 0.25 }}
             className="overflow-hidden"
           >
-            <div className="px-3 pb-3 pt-1 border-t border-border/40">{children}</div>
+            <div className={cn('pb-3 pt-1 border-t border-border/40', insetDivider ? 'mx-3' : 'px-3')}>{children}</div>
           </motion.div>
         )}
       </AnimatePresence>

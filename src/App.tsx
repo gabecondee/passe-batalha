@@ -15,6 +15,7 @@ import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import Skills from "./pages/Skills";
 import Missions from "./pages/Missions";
+import MissionDetail from "./pages/MissionDetail";
 import Inventory from "./pages/Inventory";
 import Resources from "./pages/Resources";
 import Diet from "./pages/Diet";
@@ -70,6 +71,7 @@ const App = () => (
               <Route path="/assinatura-inativa" element={<InactiveSubscription />} />
               <Route path="/skills" element={<ProtectedRoute><Skills /></ProtectedRoute>} />
               <Route path="/missions" element={<ProtectedRoute><Missions /></ProtectedRoute>} />
+              <Route path="/missions/:id" element={<ProtectedRoute><MissionDetail /></ProtectedRoute>} />
               <Route path="/inventory" element={<ProtectedRoute><Inventory /></ProtectedRoute>} />
               <Route path="/resources" element={<ProtectedRoute><Resources /></ProtectedRoute>} />
               <Route path="/diet" element={<ProtectedRoute><Diet /></ProtectedRoute>} />

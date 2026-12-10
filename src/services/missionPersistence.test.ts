@@ -6,8 +6,10 @@ const db = vi.hoisted(() => ({
   rows: [] as Record<string, unknown>[], writes: 0, inserts: 0,
   failWrite: false, zeroAck: false, loseReply: false,
   concurrent: null as (() => void) | null,
+  createWithSteps: vi.fn(),
 }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {
+  rpc: (name: string, args: unknown) => ({ abortSignal: () => ({ maybeSingle: () => db.createWithSteps(name, args) }) }),
   from: () => {
     let mode = 'read';
     let patch: Record<string, unknown> = {};
@@ -52,6 +54,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(2026, 9, 15, 12));
   db.writes = 0; db.inserts = 0; db.failWrite = false; db.zeroAck = false; db.loseReply = false; db.concurrent = null;
+  db.createWithSteps.mockReset();
   db.rows = [{ id: 'mission', user_id: 'user', name: 'Ação', description: '', type: 'main', attribute: 'mental',
     difficulty: 3, xp_reward: 200, progress: 0, status: 'active', daily_action: 'Estudar',
     week_days: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'],
@@ -114,12 +117,87 @@ describe('confirmed mission persistence', () => {
     } };
     const result = await executeMissionOperation(op, 'user', signal());
     expect(result.mission?.id).toBe('new-mission'); expect(db.rows[0].status).toBe('failed');
+    expect(result.mission?.dailyTime).toBeUndefined();
+    expect(db.rows.find(row => row.id === 'new-mission')).not.toHaveProperty('daily_time');
+    expect(db.createWithSteps).not.toHaveBeenCalled();
     await executeMissionOperation(op, 'user', signal());
     expect(db.inserts).toBe(1);
+  });
+  it('persists optional local time and normalizes the database value when reading the mission again', async () => {
+    const operation: MissionOperation = { kind: 'create', id: 'timed-mission', data: {
+      name: 'Nova', description: 'Nova', type: 'main', attribute: 'mental', difficulty: 3,
+      dailyAction: 'Estudar', dailyTime: '00:05', weekDays: ['qui'], deadline: '2026-10-30', xpReward: 0,
+    } };
+    const result = await executeMissionOperation(operation, 'user', signal());
+    expect(result.mission?.dailyTime).toBe('00:05');
+    expect(result.xp).toBe(0);
+    const stored = db.rows.find(row => row.id === operation.id);
+    expect(stored?.daily_time).toBe('00:05');
+    if (!stored) throw new Error('Missão não salva no teste.');
+    stored.daily_time = '00:05:00';
+    const missions = await loadConfirmedMissions('user', signal());
+    expect(missions.find(mission => mission.id === operation.id)?.dailyTime).toBe('00:05');
+    expect(missions.find(mission => mission.id === 'mission')?.dailyTime).toBeUndefined();
+  });
+  it('rejects an out-of-range time before inserting the mission', async () => {
+    const operation: MissionOperation = { kind: 'create', id: 'invalid-time', data: {
+      name: 'Nova', description: 'Nova', type: 'main', attribute: 'mental', difficulty: 3,
+      dailyAction: 'Estudar', dailyTime: '24:00', weekDays: ['qui'], deadline: '2026-10-30', xpReward: 0,
+    } };
+    await expect(executeMissionOperation(operation, 'user', signal())).rejects.toThrow('Escolha um horário válido.');
+    expect(db.inserts).toBe(0);
+  });
+  it('creates the mission and nonblank steps together and uses the same mission on retry', async () => {
+    db.createWithSteps.mockImplementation((_name, { p_mission }) => {
+      db.rows.push(structuredClone(p_mission));
+      return { data: p_mission, error: null };
+    });
+    const operation: MissionOperation = { kind: 'create', id: 'mission-steps', data: {
+      name: 'Nova', description: 'Nova', type: 'main', attribute: 'mental', difficulty: 3,
+      dailyAction: 'Estudar', dailyTime: '08:15', dailySteps: ['  Revisar ', ' ', 'Praticar'],
+      weekDays: ['qui'], deadline: '2026-10-30', xpReward: 0,
+    } };
+    expect((await executeMissionOperation(operation, 'user', signal())).mission?.dailyTime).toBe('08:15');
+    expect(db.createWithSteps).toHaveBeenCalledWith('create_mission_with_daily_steps', {
+      p_steps: ['Revisar', 'Praticar'],
+      p_mission: expect.objectContaining({ id: operation.id, user_id: 'user', completed_dates: [] }),
+    });
+    expect((await executeMissionOperation(operation, 'user', signal())).already).toBe(true);
+    expect(db.createWithSteps).toHaveBeenCalledTimes(1);
+    expect(db.inserts).toBe(0);
   });
   it('does not grant access to another users mission', async () => {
     await expect(executeMissionOperation({ kind: 'complete', id: 'mission' }, 'someone-else', signal())).rejects.toThrow('não encontrada');
     expect(db.rows[0].status).toBe('active');
+  });
+  it('edits an active mission without rewriting daily records, deadline, difficulty or XP', async () => {
+    Object.assign(db.rows[0], {
+      completed_dates: ['2026-10-14'], last_daily_action_date: '2026-10-14', progress: 25, daily_time: '08:15:00',
+    });
+    const [original] = await loadConfirmedMissions('user', signal());
+    const operation: MissionOperation = { kind: 'edit', id: original.id, original,
+      data: { objective: 'Novo objetivo', dailyAction: 'Ler', dailyTime: '' } };
+    db.loseReply = true;
+    await expect(executeMissionOperation(operation, 'user', signal())).rejects.toThrow('Response lost');
+    const result = await executeMissionOperation(operation, 'user', signal());
+    expect(result).toMatchObject({ already: true, xp: 0, mission: { name: 'Novo objetivo', dailyAction: 'Ler' } });
+    expect(db.rows[0]).toMatchObject({
+      daily_time: null, status: 'active', difficulty: 3, xp_reward: 200, progress: 25,
+      deadline: '2026-10-30T12:00:00Z', completed_dates: ['2026-10-14'], last_daily_action_date: '2026-10-14',
+    });
+    expect(db.writes).toBe(1);
+  });
+  it('rejects edits from another account, an ended mission and a stale change to the same field', async () => {
+    const [original] = await loadConfirmedMissions('user', signal());
+    const edit: MissionOperation = { kind: 'edit', id: original.id, original,
+      data: { objective: original.name, dailyAction: 'Nova ação', dailyTime: '' } };
+    await expect(executeMissionOperation(edit, 'someone-else', signal())).rejects.toThrow('não encontrada');
+    db.concurrent = () => { db.rows[0].daily_action = 'Ação em outra sessão'; };
+    await expect(executeMissionOperation(edit, 'user', signal())).rejects.toThrow('outra sessão');
+    expect(db.rows[0].daily_action).toBe('Ação em outra sessão');
+    db.rows[0].status = 'completed';
+    await expect(executeMissionOperation(edit, 'user', signal())).rejects.toThrow('já foi concluída');
+    expect(db.writes).toBe(0);
   });
   it('does not apply yesterday intent to a new day on retry', async () => {
     await expect(executeMissionOperation({ kind: 'daily', id: 'mission', date: '2026-10-14' }, 'user', signal())).rejects.toThrow('dia mudou');

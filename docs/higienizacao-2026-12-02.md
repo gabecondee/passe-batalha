@@ -899,3 +899,45 @@ SHA-256 com valores fictícios. Também passaram o teste de avatar simulado,
 22 testes do otimizador de Storage, a regeneração isolada com relatório
 explícito e 50 verificações PostgreSQL usando o PGlite no destino externo.
 Nenhum procedimento administrativo remoto foi executado.
+
+## Ordenação dos exercícios de treino
+
+A migração `20261209215320_training_exercise_order.sql` cria apenas uma
+tabela para a ordem por conta e dia da semana. No PostgreSQL descartável,
+o teste confirmou a leitura e a inclusão de exercícios pelo fluxo anterior,
+a gravação por dia e o isolamento entre contas.
+
+Para liberar a ordenação, aplicar essa migração antes da publicação do
+frontend. Sem a tabela, a lista de exercícios mantém a ordem de cadastro.
+A aplicação em produção e a conferência do gesto em uma sessão autenticada
+no navegador permanecem pendentes.
+
+
+### Dieta diária e água — 09/12/2026
+
+Implementados checks por refeição na Dieta e nos Compromissos da Home, macros somente das refeições confirmadas, recompensa única diária de 10 XP físico e pop-up reutilizando WorkoutResultDialog. Água em copos reversíveis de 500 ml, com histórico de 7/30/365 dias (média dos dias registrados por mês no anual). Dia definido no servidor em America/Sao_Paulo. O plano/nutrientes são congelados no primeiro check; mudanças posteriores entram no próximo dia. O frontend usa contrato incremental separado, sem edição dos tipos gerados.
+
+Migration local candidata: supabase/migrations/20261209220432_daily_nutrition_tracking.sql, criada pela CLI oficial em temporário e sem aplicação remota. Não adotar/publicar o frontend sem a migration correspondente. A migration depende do ledger atômico já existente. Produção permanece intocada; aplicação requer autorização específica conforme AGENTS.md.
+
+Validação: TypeScript passou; 212 testes Vitest passaram; build passou com avisos existentes de CSS @import e tamanho de chunk. PostgreSQL PGlite isolado passou para snapshot nutricional, recompensa única, repetição/desmarcar/remarcar, correção de água, entradas inválidas, RLS, anonimato e isolamento entre contas. ESLint dos arquivos desta implementação passou; lint global permanece com os 2 erros anteriores de no-explicit-any em generate-boss/index.ts:518 e stripe-webhook/index.ts:100, além de 11 warnings existentes. Arquivos dessas funções sem diff. Revisão de referências e git diff --check realizadas, alterações locais anteriores preservadas.
+
+Pendentes: aplicação autorizada no ambiente de destino, regeneração oficial dos tipos após adoção e validação visual/autenticada em navegador. Testes locais não comprovam esses fluxos nem concorrência real entre conexões; as operações do usuário são serializadas por lock do perfil no servidor.
+
+
+### Seleção acumulada de água — 10/12/2026
+
+Selecionar um copo agora preenche todos os anteriores em uma operação atômica; desmarcar remove o copo e os seguintes. Exemplo: quarto copo registra 2 L; desmarcar o terceiro deixa 1 L. Nova migration aditiva 20261210230706_cumulative_water_selection.sql, criada pela CLI oficial, substitui a função preservando a ação antiga water e adicionando water_range. Aplicar após daily_nutrition_tracking e antes de publicar este ajuste. Nenhuma operação remota executada.
+
+Validação: TypeScript, 213 testes Vitest e build passaram; PostgreSQL isolado confirmou seleção acumulada, repetição idempotente, redução, zerar e limites, além das regressões anteriores. Lint global mantém os mesmos 2 erros e 11 warnings do baseline. Revisão Git e de referências realizada. Aplicação da migration e validação visual/autenticada continuam pendentes.
+
+### Conclusão de eventos do Google Agenda
+
+A marcação de eventos importados usa a tabela agenda_events existente, sem migration, e preserva o estado ao reabrir a agenda. Typecheck, 216 testes e build passaram; o lint global mantém os dois erros e 11 avisos já registrados no baseline. Pendente: validar com usuário autenticado, Google Agenda conectado e banco compatível, incluindo recarregar, desmarcar e falha de rede. Nenhuma alteração foi aplicada em produção.
+
+### Entrada automática com sessão existente
+
+A página inicial aguarda a restauração da sessão e encaminha usuários autenticados para /app, mantendo a verificação de assinatura. Typecheck, 219 testes e build passaram; lint global permanece com os dois erros e 11 avisos do baseline. Pendente validar a abertura do aplicativo instalado e a restauração de sessão com uma conta real. Nenhuma publicação foi realizada.
+
+### Card de histórico de hidratação
+
+A Dieta mostra um card com o total de hoje e a média diária dos últimos sete dias registrados. Ao tocar no card, abre o relatório com gráfico e média diária de 7 dias, 30 dias ou do último ano. Dias registrados com zero entram na média. Os copos preservam a seleção acumulada. Typecheck, 220 testes e build passaram. O lint global repete os dois erros e 11 avisos do baseline. Pendente conferir visualmente a Dieta no aplicativo instalado com uma conta autenticada.

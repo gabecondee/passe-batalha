@@ -16,6 +16,7 @@ export type BusEvent =
   | { type: 'journal:entry-deleted'; count: number }
   | { type: 'meal:logged'; date: string }
   | { type: 'diet:plan-created' }
+  | { type: 'nutrition:changed'; userId: string }
   | { type: 'workout:changed'; userId?: string; day: string; status: string }
   | { type: 'workout:completed'; userId?: string; day: string; total: number }
   | { type: 'finance:changed'; balance: number }

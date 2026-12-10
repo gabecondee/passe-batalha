@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'sonner';
 import type { Mission } from '@/types/game';
 import { useMissionPersistence } from './useMissionPersistence';
 import { MissionSaveDialog } from '@/components/missions/MissionSaveDialog';
@@ -106,6 +107,16 @@ describe('mission confirmation flow', () => {
     await act(async () => { expect(await result.current.completeDailyAction('mission')).toBe(true); });
     expect(mocks.xp).toHaveBeenCalledTimes(1);
     expect(result.current.missions[0].completedDates).toHaveLength(1);
+    expect(toast.success).toHaveBeenCalledWith('Registro já confirmado.');
+  });
+  it.each([false, true])('confirms an edit with the same message (already saved: %s)', async already => {
+    const { result } = await loaded();
+    const mission = fixture();
+    mocks.execute.mockResolvedValueOnce({ mission, already, xp: 0 });
+    await act(async () => {
+      expect(await result.current.editMission(mission, { objective: 'Ação', dailyAction: 'Estudar', dailyTime: '' })).toBe(true);
+    });
+    expect(toast.success).toHaveBeenCalledWith('Missão atualizada.');
   });
   it('ignores a stale background read that returns after a confirmed action', async () => {
     const { result } = await loaded();

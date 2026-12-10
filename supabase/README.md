@@ -102,6 +102,69 @@ Nenhuma função externa deve ser publicada ou acionada no ambiente descartável
 
 ## Evolução e adoção futura
 
+### Histórico diário de energia
+
+A migration [20261205191644_add_user_energy_checkins.sql](migrations/20261205191644_add_user_energy_checkins.sql)
+cria o histórico e a função usada na confirmação do check-in. Aplicar o arquivo
+uma vez no projeto principal antes de usar o novo fluxo conectado a ele. O
+histórico começa vazio e passa a receber as novas confirmações.
+
+O SQL foi validado em PostgreSQL 17.5 descartável com a definição de `profiles`,
+as políticas de perfil e o trigger de XP da baseline. Foram verificados os
+filtros por datas, o intervalo de notas de 0 a 10, a permissão por conta, a
+repetição no mesmo dia, o ajuste manual, o rollback e a exclusão em cascata.
+A confirmação autenticada pela Data API do projeto principal fica pendente
+até a aplicação da migration. Após a aplicação, regenerar os tipos oficiais
+do schema para incorporar o contrato incremental de energia.
+
+### Horário opcional em missões
+
+A migration [20261205195224_add_mission_daily_time.sql](migrations/20261205195224_add_mission_daily_time.sql)
+adiciona `missions.daily_time`, um horário local opcional em horas e minutos.
+Depois de aplicar o arquivo, abra **Missões**, escolha uma área e crie duas
+missões, uma com horário e outra sem. Recarregue a página e abra o resumo de
+cada missão para conferir o resultado.
+
+O SQL foi validado em PostgreSQL 17.5 descartável com a estrutura de `missions`,
+as políticas de acesso da baseline e o trigger de XP com destino sintético.
+Foram conferidos os registros antigos, os limites do horário e o isolamento por
+conta. A validação autenticada no banco principal e a regeneração dos tipos
+oficiais ficam pendentes até a aplicação da migration.
+
+### Etapas do dia em missões
+
+A migration [20261206124515_add_mission_daily_steps.sql](migrations/20261206124515_add_mission_daily_steps.sql)
+vem depois da migration de horário de missões. Ela cria as etapas e as marcações
+por data, e salva a nova missão com as etapas em uma única transação.
+
+Depois de aplicar, crie uma missão com etapas e abra o resumo em um dia previsto.
+Marque uma etapa, recarregue e confira se o check persistiu. Em outro dia
+previsto, confira que as etapas começam desmarcadas. Use **Concluir ação diária**
+para confirmar a conclusão e conferir o XP. Missões sem etapas usam o fluxo
+normal de criação e conclusão.
+
+O PostgreSQL 17.5 descartável validou a criação atômica, a repetição de pedidos,
+o isolamento por conta, a separação por data e o trigger de XP com destino
+sintético. A validação autenticada e a regeneração dos tipos oficiais ficam
+pendentes até a aplicação da migration no projeto principal.
+
+### Edição das etapas do dia
+
+A migration [20261207220410_version_mission_daily_steps.sql](migrations/20261207220410_version_mission_daily_steps.sql)
+depende das migrations de horário e de etapas. As tabelas e as permissões do
+checklist anterior permanecem disponíveis para clientes antigos. Uma tabela
+adicional guarda as listas editadas e suas marcações por data. A nova lista
+passa a valer no próximo dia programado dentro do prazo da missão. Os dias
+anteriores continuam usando a lista que estava em vigor, com suas marcações.
+
+Para validar no projeto principal, edite uma missão com duas etapas. Confira
+renomear, remover e adicionar pelo lápis. Repita com uma etapa já marcada hoje
+e confira a lista original no resumo de hoje e a nova lista no próximo dia
+programado.
+O teste no projeto principal é posterior à aplicação da migration.
+
+### Baseline candidata
+
 Novas migrations devem usar o identificador único gerado pela CLI e ser testadas
 na stack descartável. Os schemas e reparos já foram separados preservando hashes.
 Após equivalência e testes, avaliar a transferência das 14 migrations históricas
