@@ -37,7 +37,7 @@ it('não oferece conexão enquanto verifica o estado inicial', () => {
 
   expect(screen.getByRole('status')).toHaveTextContent('Verificando conexão com o Google Agenda');
   expect(screen.queryByRole('button', { name: 'Conectar' })).not.toBeInTheDocument();
-  expect(screen.queryByText('Não conectado')).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Google Agenda' })).not.toBeInTheDocument();
 });
 
 it.each([

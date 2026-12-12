@@ -1,10 +1,8 @@
-import { Calendar, CircleCheck } from 'lucide-react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { PageState } from '@/components/layout/PageState';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAgenda } from '@/hooks/useAgenda';
 
@@ -23,46 +21,47 @@ export default function IntegrationsSettings() {
     <PageState
       state="loading"
       label="Verificando conexão com o Google Agenda"
-      skeleton={<Card><Skeleton className="h-12 w-full" /></Card>}
+      skeleton={(
+        <Card className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-4 max-w-sm" />
+          </div>
+          <Skeleton className="h-11 w-full md:w-28" />
+        </Card>
+      )}
     />
   ) : (
     <PageState state="content">
-      <Card>
-        <CardHeader className="flex flex-wrap items-center gap-2 space-y-0">
-          <Calendar aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-          <CardTitle>Google Agenda</CardTitle>
-          <Badge variant={googleConnected ? 'success' : 'neutral'}>
-            {googleConnected && <CircleCheck aria-hidden="true" className="size-4" />}
-            {googleConnected ? 'Conectado' : 'Não conectado'}
-          </Badge>
-        </CardHeader>
-        <CardContent>
+      <Card className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-base font-bold">Google Agenda</h2>
           <p className="text-sm text-muted-foreground">
-            Sincronize seus compromissos e lembretes com o Google Agenda.
+            {googleConnected
+              ? 'Conta conectada para sincronizar compromissos e lembretes.'
+              : 'Conecte sua conta para sincronizar compromissos e lembretes.'}
           </p>
-        </CardContent>
-        <CardFooter>
-          {googleConnected ? (
-            <Button
-              type="button"
-              variant="destructive"
-              className="w-full md:w-auto"
-              loading={googleDisconnecting}
-              onClick={disconnectGoogleCalendar}
-            >
-              Desconectar
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              className="w-full md:w-auto"
-              loading={googleSyncing}
-              onClick={connectGoogleCalendar}
-            >
-              Conectar
-            </Button>
-          )}
-        </CardFooter>
+        </div>
+        {googleConnected ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="shrink-0 self-start md:self-auto"
+            loading={googleDisconnecting}
+            onClick={disconnectGoogleCalendar}
+          >
+            Desconectar
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            className="w-full shrink-0 md:w-auto"
+            loading={googleSyncing}
+            onClick={connectGoogleCalendar}
+          >
+            Conectar
+          </Button>
+        )}
       </Card>
     </PageState>
   );
