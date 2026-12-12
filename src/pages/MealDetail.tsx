@@ -1,45 +1,52 @@
-import { useMemo, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ArrowLeft, Pencil, ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { MainLayout } from '@/components/layout/MainLayout';
-import { Button } from '@/components/ui/button';
-import { useMeals, sumMeal } from '@/hooks/useMeals';
+import { Apple, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { FoodDialog, type FoodEntry } from '@/components/diet/FoodDialog';
 import { MealDialog } from '@/components/diet/MealDialog';
-import { FoodDialog, FoodEntry } from '@/components/diet/FoodDialog';
-import { getMealIcon } from '@/lib/mealIcon';
+import { StatTile } from '@/components/game/StatTile';
+import { MainLayout } from '@/components/layout/MainLayout';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { PageSection } from '@/components/layout/PageSection';
+import { PageState } from '@/components/layout/PageState';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { sumMeal, useMeals } from '@/hooks/useMeals';
+
+type PendingDeletion =
+  | { kind: 'meal'; name: string }
+  | { kind: 'food'; id: string; name: string };
+
+const grams = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const calories = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 
 export default function MealDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { meals, isLoading, renameMeal, deleteMeal, addFood, updateFood, deleteFood } = useMeals();
-
-  const meal = useMemo(() => meals.find((m) => m.id === id), [meals, id]);
+  const meal = meals.find(item => item.id === id);
 
   const [renameOpen, setRenameOpen] = useState(false);
   const [foodOpen, setFoodOpen] = useState(false);
-  const [editingFood, setEditingFood] = useState<FoodEntry | undefined>();
+  const [editingFood, setEditingFood] = useState<FoodEntry>();
+  const [pendingDeletion, setPendingDeletion] = useState<PendingDeletion>();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const registerButton = useRef<HTMLButtonElement>(null);
+  const renameButton = useRef<HTMLButtonElement>(null);
+  const foodTrigger = useRef<HTMLButtonElement | null>(null);
+  const deleteTrigger = useRef<HTMLButtonElement | null>(null);
 
-  if (isLoading) {
+  if (isLoading || !meal) {
     return (
       <MainLayout>
-        <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
-          <p className="text-sm text-muted-foreground uppercase tracking-widest font-display animate-pulse">
-            Carregando refeição...
-          </p>
-        </div>
-      </MainLayout>
-    );
-  }
-
-  if (!meal) {
-    return (
-      <MainLayout>
-        <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
-          <p className="text-sm text-muted-foreground">Refeição não encontrada.</p>
-          <Button onClick={() => navigate('/diet')} variant="outline">
-            Voltar para Dieta
-          </Button>
+        <div className="mx-auto w-full max-w-3xl space-y-6">
+          <PageHeader title="Refeição" backTo="/diet" />
+          {isLoading
+            ? <PageState state="loading" label="Carregando refeição" />
+            : <PageState state="empty" title="Refeição indisponível" description="Volte à Dieta para consultar suas refeições." />}
         </div>
       </MainLayout>
     );
@@ -47,183 +54,161 @@ export default function MealDetail() {
 
   const totals = sumMeal(meal);
 
-  const handleSaveFood = (data: Omit<FoodEntry, 'id'>) => {
-    if (editingFood) updateFood(meal.id, editingFood.id, data);
-    else addFood(meal.id, data);
-  };
+  function focusTrigger(trigger: HTMLButtonElement | null) {
+    (trigger?.isConnected ? trigger : registerButton.current)?.focus();
+  }
 
-  const stats = [
-    { label: 'Calorias', value: `${Math.round(totals.kcal)} kcal` },
-    { label: 'Carboidratos', value: `${totals.carbs.toFixed(1).replace('.', ',')} g` },
-    { label: 'Proteína', value: `${totals.protein.toFixed(1).replace('.', ',')} g` },
-    { label: 'Gordura', value: `${totals.fat.toFixed(1).replace('.', ',')} g` },
-  ];
+  function openFood(trigger: HTMLButtonElement, food?: FoodEntry) {
+    foodTrigger.current = trigger;
+    setEditingFood(food);
+    setFoodOpen(true);
+  }
+
+  function requestDeletion(target: PendingDeletion, trigger: HTMLButtonElement) {
+    deleteTrigger.current = trigger;
+    setPendingDeletion(target);
+    setDeleteOpen(true);
+  }
+
+  function handleSaveFood(data: Omit<FoodEntry, 'id'>) {
+    if (editingFood) void updateFood(meal.id, editingFood.id, data);
+    else void addFood(meal.id, data);
+  }
+
+  function confirmDeletion() {
+    if (!pendingDeletion) return;
+    if (pendingDeletion.kind === 'meal') {
+      void deleteMeal(meal.id);
+      navigate('/diet');
+      return;
+    }
+
+    void deleteFood(meal.id, pendingDeletion.id);
+    deleteTrigger.current = null;
+    if (foodOpen) {
+      foodTrigger.current = null;
+      setFoodOpen(false);
+      setEditingFood(undefined);
+    }
+  }
 
   return (
     <MainLayout>
-      <div className="space-y-5 pb-10 pt-6 md:pt-10">
-        {/* Header */}
-        <div className="flex items-start justify-between gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate('/diet')}
-            aria-label="Voltar"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <div className="flex-1 pt-8 text-center">
-            <h1 className="font-display text-lg uppercase tracking-widest text-foreground">
-              {meal.name}
-            </h1>
-            {meal.time && (
-              <p className="mt-0.5 text-xs text-muted-foreground">Horário: {meal.time}</p>
-            )}
-          </div>
-          <button
-            onClick={() => setRenameOpen(true)}
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground transition hover:text-primary"
-            aria-label="Editar"
-          >
-            <Pencil className="h-5 w-5" />
-          </button>
+      <div className="mb-safe-area mx-auto w-full max-w-3xl space-y-6 pb-12 md:mb-0 md:pb-0">
+        <PageHeader title={meal.name} description={meal.time || undefined} backTo="/diet" actions={
+          <>
+            <Button type="button" ref={renameButton} variant="outline" onClick={() => setRenameOpen(true)}>
+              Editar refeição
+            </Button>
+            <Button type="button" ref={registerButton} onClick={event => openFood(event.currentTarget)}
+              className="mb-safe-area fixed inset-x-4 bottom-20 z-40 md:static md:mb-0">
+              <Plus aria-hidden="true" />
+              Registrar alimento
+            </Button>
+          </>
+        } />
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <StatTile compact label="Energia" value={totals.kcal} formatValue={value => `${calories.format(value)} kcal`} />
+          <StatTile compact label="Carboidratos" value={totals.carbs} formatValue={value => `${grams.format(value)} g`} />
+          <StatTile compact label="Proteínas" value={totals.protein} formatValue={value => `${grams.format(value)} g`} />
+          <StatTile compact label="Gorduras" value={totals.fat} formatValue={value => `${grams.format(value)} g`} />
         </div>
 
-        {/* Banner */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.98 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="relative flex h-44 w-full items-center justify-center overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/25 via-accent/15 to-primary/10 shadow-[0_0_30px_hsl(var(--primary)/0.25)]"
-        >
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_60%,hsl(var(--primary)/0.25),transparent_60%)]" />
-          {(() => {
-            const Icon = getMealIcon(meal.name);
-            return <Icon className="h-20 w-20 text-primary/90 drop-shadow-[0_0_20px_hsl(var(--primary)/0.6)]" />;
-          })()}
-        </motion.div>
-
-        {/* Nutrition grid 2x2 */}
-        <div className="overflow-hidden rounded-2xl border border-border/50 bg-card/60 backdrop-blur">
-          <div className="grid grid-cols-2 divide-x divide-y divide-border/50">
-            {stats.map((s, i) => (
-              <div key={s.label} className={`p-5 text-center ${i < 2 ? 'border-t-0' : ''}`}>
-                <p className="font-display text-2xl font-bold text-foreground">{s.value}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{s.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Foods list */}
-        <div className="space-y-2">
+        <PageSection title="Alimentos">
           {meal.foods.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-border/60 bg-card/30 p-8 text-center">
-              <p className="text-sm text-muted-foreground">Nenhum alimento registrado</p>
-            </div>
+            <PageState state="empty" title="Nenhum alimento registrado"
+              description="Use Registrar alimento para adicionar o primeiro item desta refeição."
+              illustration={<Apple className="size-6" />} />
           ) : (
-            <ul className="divide-y divide-border/50 overflow-hidden rounded-2xl border border-border/50 bg-card/40 backdrop-blur">
-              {meal.foods
-                .slice()
-                .map((f) => (
-                  <li key={f.id} className="group flex items-center justify-between p-4 transition hover:bg-primary/5">
-                    <div
-                      onClick={() => {
-                        setEditingFood(f);
-                        setFoodOpen(true);
-                      }}
-                      className="flex flex-1 items-center gap-3 min-w-0 cursor-pointer"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-display text-base text-foreground font-semibold">{f.name}</p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {f.quantity || '—'}
-                        </p>
-                      </div>
-                      <span className="font-display text-base font-semibold text-foreground">
-                        {Math.round(f.kcal)} kcal
-                      </span>
-                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        deleteFood(meal.id, f.id);
-                      }}
-                      aria-label={`Excluir ${f.name}`}
-                      className="ml-2 flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground/60 transition hover:bg-destructive/10 hover:text-destructive shrink-0"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+            <PageState state="content">
+              <ul className="space-y-2">
+                {meal.foods.map(food => (
+                  <li key={food.id}>
+                    <Card className="flex items-center gap-2">
+                      <Button type="button" variant="ghost" aria-label={`Editar ${food.name}`}
+                        aria-describedby={`meal-food-${food.id}-quantity meal-food-${food.id}-energy`}
+                        onClick={event => openFood(event.currentTarget, food)}
+                        className="h-auto min-h-11 min-w-0 flex-1 justify-start whitespace-normal px-2 py-2 text-left">
+                        <span className="min-w-0 flex-1 space-y-1 break-words">
+                          <span className="block text-base font-bold">{food.name}</span>
+                          <span id={`meal-food-${food.id}-quantity`} className="block text-sm font-normal text-muted-foreground">{food.quantity || '—'}</span>
+                        </span>
+                        <span id={`meal-food-${food.id}-energy`} className="shrink-0 text-xs tabular-nums text-muted-foreground">{calories.format(food.kcal)} kcal</span>
+                        <ChevronRight aria-hidden="true" className="text-muted-foreground" />
+                      </Button>
+                      <Button type="button" size="icon" variant="ghost" className="shrink-0 text-destructive hover:text-destructive"
+                        onClick={event => requestDeletion({ kind: 'food', id: food.id, name: food.name }, event.currentTarget)}
+                        aria-label={`Excluir ${food.name}`}>
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                    </Card>
                   </li>
                 ))}
-            </ul>
+              </ul>
+            </PageState>
           )}
-        </div>
+        </PageSection>
 
-        {/* Add food */}
-        <motion.button
-          whileHover={{ scale: 1.01 }}
-          whileTap={{ scale: 0.99 }}
-          onClick={() => {
-            setEditingFood(undefined);
-            setFoodOpen(true);
-          }}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-primary/40 bg-gradient-to-r from-primary/15 to-accent/15 py-4 font-display text-sm uppercase tracking-widest text-primary shadow-[0_0_18px_hsl(var(--primary)/0.25)] transition hover:shadow-[0_0_28px_hsl(var(--primary)/0.4)]"
-        >
-          <Plus className="h-4 w-4" />
-          Registrar alimento
-        </motion.button>
-
-        {editingFood && (
-          <button
-            onClick={() => {
-              deleteFood(meal.id, editingFood.id);
-              setEditingFood(undefined);
-            }}
-            className="hidden"
-          />
-        )}
-
-        {/* Delete meal */}
-        <button
-          onClick={() => {
-            deleteMeal(meal.id);
-            navigate('/diet');
-          }}
-          className="mx-auto mt-4 flex items-center gap-1.5 text-xs text-muted-foreground transition hover:text-destructive"
-        >
-          <Trash2 className="h-3 w-3" />
+        <Button type="button" variant="ghost" className="text-destructive hover:text-destructive"
+          onClick={event => requestDeletion({ kind: 'meal', name: meal.name }, event.currentTarget)}>
+          <Trash2 aria-hidden="true" />
           Excluir refeição
-        </button>
+        </Button>
       </div>
 
       <MealDialog
         open={renameOpen}
         onOpenChange={setRenameOpen}
-        onSave={(name, time) => renameMeal(meal.id, name, time)}
+        onSave={(name, time) => void renameMeal(meal.id, name, time)}
         initialName={meal.name}
         initialTime={meal.time}
+        onCloseAutoFocus={event => {
+          event.preventDefault();
+          focusTrigger(renameButton.current);
+        }}
       />
 
       <FoodDialog
         open={foodOpen}
-        onOpenChange={(o) => {
-          setFoodOpen(o);
-          if (!o) setEditingFood(undefined);
+        onOpenChange={open => {
+          setFoodOpen(open);
+          if (!open) setEditingFood(undefined);
         }}
         onSave={handleSaveFood}
         initial={editingFood}
-        onDelete={
-          editingFood
-            ? () => {
-                deleteFood(meal.id, editingFood.id);
-                setEditingFood(undefined);
-                setFoodOpen(false);
-              }
-            : undefined
-        }
+        onDelete={editingFood
+          ? trigger => requestDeletion({ kind: 'food', id: editingFood.id, name: editingFood.name }, trigger)
+          : undefined}
+        onCloseAutoFocus={event => {
+          event.preventDefault();
+          focusTrigger(foodTrigger.current);
+        }}
       />
+
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent className="rounded-2xl border-border bg-card shadow-overlay motion-reduce:animate-none motion-reduce:transition-none"
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            focusTrigger(deleteTrigger.current);
+            setPendingDeletion(undefined);
+          }}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{pendingDeletion?.kind === 'meal' ? 'Excluir refeição?' : 'Excluir alimento?'}</AlertDialogTitle>
+            <AlertDialogDescription className="break-words">
+              {pendingDeletion?.kind === 'meal'
+                ? `“${pendingDeletion.name}” e todos os seus alimentos serão excluídos.`
+                : `“${pendingDeletion?.name}” será removido da refeição.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:space-x-0">
+            <AlertDialogCancel className="mt-0">Cancelar</AlertDialogCancel>
+            <AlertDialogAction className={buttonVariants({ variant: 'destructive' })} onClick={confirmDeletion}>
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </MainLayout>
   );
 }
