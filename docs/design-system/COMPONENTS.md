@@ -56,7 +56,7 @@ Barra de 8px (`h-2`), trilha `muted`, preenchimento `primary` (ouro; vale també
 - `FilterChips`: filtro multi-valor ou de muitas opções (área). Chip selecionado = `primary` suave; sem borda neon.
 
 ### Dialog, AlertDialog, Drawer, Popover, Tooltip
-- **`ResponsiveDialog`** (em `layout/`): `Dialog` ≥ md, `Drawer` (bottom sheet) < md. **Todo formulário e todo detalhe modal usa este.** Título obrigatório (acessível), ação primária no rodapé fixo, `Esc`/arrastar para fechar.
+- **`ResponsiveDialog`** (em `layout/`): `Dialog` ≥ md, `Drawer` (bottom sheet) < md. **Todo formulário e todo detalhe modal usa este.** Título obrigatório (acessível), ação primária no rodapé fixo, `Esc`/arrastar para fechar. Quando vários controles abrem o mesmo diálogo controlado, informe `onCloseAutoFocus` para devolver o foco ao controle que o abriu.
 - `AlertDialog`: só para confirmação destrutiva ("Excluir missão?"), com o verbo na ação ("Excluir"), nunca "OK/Sim".
 - Proibido criar overlay/backdrop manual.
 

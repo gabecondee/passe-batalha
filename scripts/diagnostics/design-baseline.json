@@ -197,14 +197,6 @@
   "src/index.css": {
     "legado": 1
   },
-  "src/pages/BossDetail.tsx": {
-    "cor-tailwind-paleta": 35,
-    "gradiente": 1,
-    "caixa-alta": 13,
-    "valor-arbitrario": 18,
-    "glow-sombra": 6,
-    "blur": 1
-  },
   "src/pages/Dashboard.tsx": {
     "valor-arbitrario": 15,
     "glow-sombra": 6,

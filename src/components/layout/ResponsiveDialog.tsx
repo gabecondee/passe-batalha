@@ -1,19 +1,8 @@
-import { useRef, useState, useSyncExternalStore, type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import { useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
-
-const DESKTOP = '(min-width: 768px)';
-
-function subscribe(callback: () => void) {
-  const query = window.matchMedia(DESKTOP);
-  query.addEventListener('change', callback);
-  return () => query.removeEventListener('change', callback);
-}
-
-function isDesktop() {
-  return window.matchMedia(DESKTOP).matches;
-}
+import { useDesktop } from '@/hooks/useDesktop';
 
 interface ResponsiveDialogProps {
   title: string;
@@ -34,7 +23,7 @@ export function ResponsiveDialog({
   title, description, trigger, children, actions, open, onOpenChange, onCloseAutoFocus,
   closeLabel = 'Fechar', closeDisabled = false, scrollBody = false, feedback,
 }: ResponsiveDialogProps) {
-  const desktop = useSyncExternalStore(subscribe, isDesktop, () => false);
+  const desktop = useDesktop();
   const heading = useRef<HTMLDivElement>(null);
   const [presentation, setPresentation] = useState<'dialog' | 'drawer' | null>(null);
   const isOpen = open ?? presentation !== null;

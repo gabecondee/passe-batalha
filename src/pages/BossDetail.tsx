@@ -1,563 +1,176 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Trash2 } from 'lucide-react';
+import { BossBattleCalendar } from '@/components/bosses/BossBattleCalendar';
+import { BossConfirmDialog, BossDayDialog, BossPrimaryAction, BossStartDialog } from '@/components/bosses/BossBattleDialogs';
 import { BossBestiaryDialog } from '@/components/bosses/BossBestiaryDialog';
+import { BossOverview } from '@/components/bosses/BossOverview';
 import { MainLayout } from '@/components/layout/MainLayout';
-import { PageTransition } from '@/components/layout/PageTransition';
-import {
-  getBattleDayDateKey,
-  getBattleDayForDate,
-  getCalendarStartOffset,
-  useBoss,
-} from '@/contexts/BossContext';
-import { difficultyLabels, difficultyColors } from '@/types/boss';
-import { cn } from '@/lib/utils';
-import { localImageUrl } from '@/lib/localImages';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { PageState } from '@/components/layout/PageState';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog';
-import {
-  Skull, Swords, Trophy, XCircle, Star, ArrowLeft,
-  Clock, AlertTriangle, CheckCircle2, X, Shield,
-  Heart, Trash2,
-} from 'lucide-react';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { useState } from 'react';
+import { getBattleDayForDate, useBoss, type BattleDay } from '@/contexts/BossContext';
+import type { Boss } from '@/types/boss';
 
-export default function BossDetail() {
-  const { id } = useParams<{ id: string }>();
+const maxFailsByDifficulty = { legendary: 1, epic: 3, rare: 5, uncommon: 7, common: 10 };
+const formatNumber = new Intl.NumberFormat('pt-BR');
+
+function BossCampaign({ boss }: { boss: Boss }) {
   const navigate = useNavigate();
-  const { bosses, getBattle, startBattle, recordDayAction, getProgress, abandonBattle, deleteBoss } = useBoss();
-  const [selectedDay, setSelectedDay] = useState<number | null>(null);
-  const [confirmStartOpen, setConfirmStartOpen] = useState(false);
-  const [confirmAbandonOpen, setConfirmAbandonOpen] = useState(false);
-  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-  const [testUnlocked] = useState(false);
-  const [recordingDay, setRecordingDay] = useState<number | null>(null);
-
-  const boss = bosses.find(b => b.id === id);
-  const battle = boss ? getBattle(boss.id) : null;
-  const progress = boss ? getProgress(boss.id) : 0;
-
-  if (!boss || !battle) {
-    return (
-      <MainLayout>
-        <PageTransition>
-          <div className="min-h-screen flex items-center justify-center">
-            <p className="text-muted-foreground">Boss não encontrado.</p>
-          </div>
-        </PageTransition>
-      </MainLayout>
-    );
-  }
-
-  const isActive = battle.status === 'active';
-  const isFinished = battle.status === 'won' || battle.status === 'lost';
-
-  const difficultyStars: Record<string, number> = {
-    common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5,
-  };
-  const stars = difficultyStars[boss.difficulty] || 1;
-  const penaltyXp = boss.rules?.penaltyPoints ?? Math.round(boss.xpReward * 0.4);
-  const duration = boss.durationDays ?? battle.durationDays ?? 30;
-  const DIFFICULTY_MAX_FAILS: Record<string, number> = {
-    legendary: 1, epic: 3, rare: 5, uncommon: 7, common: 10,
-  };
-  const maxFails = boss.rules?.maxFails ?? DIFFICULTY_MAX_FAILS[boss.difficulty] ?? Math.ceil(duration * 0.3);
-
-  // Split name: "MORTH'ZUL - O Devorador de Vitalidade" (aceita "-", "–" ou ":", com ou sem espaços)
-  const splitMatch = boss.name.match(/^(.*?)\s*[-–:]\s*(.+)$/);
-  const displayName = (splitMatch ? splitMatch[1] : boss.name).trim();
-  const isCustom = boss.id.startsWith('boss-custom-');
-  let subtitle = boss.subtitle || (splitMatch ? splitMatch[2] : '').trim();
-  
-  // Fallback se ainda não tiver subtítulo: pegar a primeira frase da descrição
-  if (!subtitle && isCustom && boss.description) {
-    subtitle = boss.description.split(/(?<=[.!?])\s+/)[0].trim();
-  }
-
-  // Vida do Boss = 100 - progress (progress = successes / duration)
-  const bossHealth = Math.max(0, 100 - progress);
-  const healthColor =
-    bossHealth > 60 ? 'bg-green-500'
-    : bossHealth > 30 ? 'bg-yellow-400'
-    : 'bg-red-500';
-  const healthText =
-    bossHealth > 60 ? 'text-green-400'
-    : bossHealth > 30 ? 'text-yellow-400'
-    : 'text-red-400';
-
-  const selectedDayData = selectedDay ? battle.days.find(d => Number(d.day) === selectedDay) : null;
-  const calendarStartOffset = getCalendarStartOffset(battle.startedAt);
-  const liveCurrentDay = isActive
+  const { getBattle, getProgress, getTodayBossAction, startBattle, recordDayAction, abandonBattle, deleteBoss } = useBoss();
+  const [selectedDay, setSelectedDay] = useState<BattleDay | null>(null);
+  const [pendingResult, setPendingResult] = useState<boolean | null>(null);
+  const dialogOrigin = useRef<HTMLButtonElement>(null);
+  const headerFocus = useRef<HTMLDivElement>(null);
+  const battle = getBattle(boss.id);
+  const active = battle.status === 'active';
+  const finished = battle.status === 'won' || battle.status === 'lost';
+  const currentDay = active
     ? Math.min(getBattleDayForDate(battle.startedAt, battle.durationDays), battle.durationDays)
     : battle.currentDay;
+  const todayAction = getTodayBossAction(boss.id);
+  const eligibleDay = todayAction ? Number(todayAction.day) : undefined;
+  const selectedNumber = selectedDay ? Number(selectedDay.day) : undefined;
+  const selectedEntry = selectedDay && (battle.days.find(day => Number(day.day) === selectedNumber) ?? selectedDay);
+  const canRecord = selectedEntry?.status === 'pending' && selectedNumber === eligibleDay;
+  const missed = active && selectedEntry?.status === 'pending' && Number(selectedEntry.day) < currentDay;
+  const isCustom = boss.id.startsWith('boss-custom-');
+  const nameMatch = boss.name.match(/^(.*?)\s*[-–:]\s*(.+)$/);
+  const displayName = (nameMatch?.[1] ?? boss.name).trim();
+  const subtitle = boss.subtitle || nameMatch?.[2].trim() || (isCustom ? boss.description?.split(/(?<=[.!?])\s+/)[0].trim() : '') || '';
+  const penaltyXp = boss.rules?.penaltyPoints ?? Math.round(boss.xpReward * 0.4);
+  const duration = boss.durationDays ?? battle.durationDays ?? 30;
+  const maxFails = boss.rules?.maxFails ?? maxFailsByDifficulty[boss.difficulty] ?? Math.ceil(duration * 0.3);
+  const startLabel = battle.status === 'won' ? 'Lutar novamente' : battle.status === 'lost' ? 'Tentar novamente' : 'Entrar em batalha';
+
+  function selectDay(day: BattleDay, trigger: HTMLButtonElement) {
+    dialogOrigin.current = trigger;
+    setSelectedDay(day);
+  }
+
+  async function recordDay(success: boolean) {
+    if (!canRecord || selectedNumber === undefined || pendingResult !== null) return;
+
+    setPendingResult(success);
+    try {
+      if (await recordDayAction(boss.id, selectedNumber, success)) setSelectedDay(null);
+    } finally {
+      setPendingResult(null);
+    }
+  }
+
+  function restoreDayFocus() {
+    const target = dialogOrigin.current;
+    if (target?.isConnected && !target.disabled) {
+      target.focus();
+    } else {
+      headerFocus.current?.focus();
+    }
+  }
 
   return (
-    <MainLayout>
-      <PageTransition>
-        <div className="min-h-screen p-4 pb-24 max-w-2xl mx-auto space-y-6">
-
-          {/* Back */}
-          <button
-            onClick={() => navigate('/bosses')}
-            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <span className="w-9 h-9 rounded-xl border border-border/50 bg-card/60 flex items-center justify-center">
-              <ArrowLeft className="w-4 h-4" />
-            </span>
-            Voltar
-          </button>
-
-          {/* NAME + SUBTITLE */}
-          <div className="text-center space-y-1 animate-fade-in">
-            <h1 className="font-display text-3xl tracking-[0.15em] uppercase bg-gradient-to-r from-amber-300 via-primary to-amber-500 bg-clip-text text-transparent">
-              {displayName}
-            </h1>
-            {subtitle && (
-              <p className="text-lg text-foreground/90 font-light">{subtitle}</p>
-            )}
-          </div>
-
-          {/* PORTRAIT */}
-          <div className="relative mx-auto w-full max-w-[300px] animate-fade-in" style={{ animationDelay: '0.05s' }}>
-            {/* Stars */}
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 flex gap-1 z-10">
-              {Array.from({ length: stars }).map((_, i) => (
-                <Star key={i} className="w-5 h-5 fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_hsl(45_100%_60%/0.6)]" />
-              ))}
-            </div>
-            <div className={cn(
-              "aspect-square rounded-2xl border-2 overflow-hidden bg-card/80",
-              "border-primary/50 shadow-[0_0_40px_hsl(var(--primary)/0.25)]"
-            )}>
-              {boss.portrait ? (
-                <img 
-                  src={localImageUrl(boss.portrait)}
-                  alt={displayName} 
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    const fallback = localImageUrl('/images/bosses/boss-morthzul.jpg');
-                    if (e.currentTarget.getAttribute('src') !== fallback) e.currentTarget.src = fallback;
-                  }}
+    <div className="mx-auto max-w-3xl space-y-6 pb-16 md:pb-0">
+      <div ref={headerFocus} tabIndex={-1} className="space-y-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <PageHeader
+          title={displayName}
+          description={subtitle || undefined}
+          backTo="/bosses"
+          actions={(
+            <div className="flex flex-wrap gap-2 pl-12 md:flex-nowrap md:pl-0">
+              <BossBestiaryDialog boss={boss} displayName={displayName} subtitle={subtitle} />
+              {!active ? (
+                <BossStartDialog label={startLabel} duration={boss.durationDays ?? 30} onStart={() => startBattle(boss.id)} />
+              ) : todayAction && (
+                <BossPrimaryAction
+                  label="Registrar ação de hoje"
+                  onClick={event => selectDay(todayAction, event.currentTarget)}
                 />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <Skull className="w-24 h-24 text-primary" />
-                </div>
-              )}
-            </div>
-            {isCustom && (
-              <button
-                onClick={() => setConfirmDeleteOpen(true)}
-                aria-label="Excluir chefão"
-                className="absolute top-2 right-2 z-10 w-9 h-9 rounded-lg border border-red-500/40 bg-black/60 backdrop-blur-sm text-red-400 hover:bg-red-500/20 flex items-center justify-center transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          {/* VÍCIO + RARIDADE */}
-          <div className="text-center space-y-1 animate-fade-in" style={{ animationDelay: '0.1s' }}>
-            <p className="text-sm text-muted-foreground">
-              Vício: <span className="text-primary font-medium">{boss.vice}</span>
-            </p>
-            <p className={cn("text-sm font-semibold", difficultyColors[boss.difficulty])}>
-              {difficultyLabels[boss.difficulty]}
-            </p>
-          </div>
-
-          <div className="flex justify-center">
-            <BossBestiaryDialog boss={boss} displayName={displayName} subtitle={subtitle} />
-          </div>
-
-          {/* VIDA DO BOSS */}
-          <div className="space-y-2 animate-fade-in" style={{ animationDelay: '0.2s' }}>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Heart className={cn("w-4 h-4", healthText)} />
-                <span className={cn("text-sm font-medium", healthText)}>Vida do Boss</span>
-              </div>
-              <span className={cn("text-sm font-bold", healthText)}>{bossHealth}%</span>
-            </div>
-            <div className="h-3 w-full rounded-full bg-muted/30 overflow-hidden border border-border/40">
-              <div
-                className={cn("h-full rounded-full transition-all duration-700 ease-out", healthColor)}
-                style={{ width: `${bossHealth}%` }}
-              />
-            </div>
-          </div>
-
-          {/* CARDS INFERIORES */}
-          <div className="grid grid-cols-4 gap-2 animate-fade-in" style={{ animationDelay: '0.25s' }}>
-            <div className="p-3 rounded-xl bg-card/60 border border-border/50 text-center space-y-1">
-              <Star className="w-5 h-5 mx-auto text-primary fill-primary/20" />
-              <p className="text-xs font-bold text-primary">+{boss.xpReward}XP</p>
-              <p className="text-[10px] text-muted-foreground">Recompensa</p>
-            </div>
-            <div className="p-3 rounded-xl bg-card/60 border border-border/50 text-center space-y-1">
-              <AlertTriangle className="w-5 h-5 mx-auto text-red-400" />
-              <p className="text-xs font-bold text-red-400">-{penaltyXp}XP</p>
-              <p className="text-[10px] text-muted-foreground">Punição</p>
-            </div>
-            <div className="p-3 rounded-xl bg-card/60 border border-border/50 text-center space-y-1">
-              <Shield className="w-5 h-5 mx-auto text-purple-400" />
-              <p className="text-xs font-bold text-purple-400">{maxFails} {maxFails === 1 ? 'falha' : 'falhas'}</p>
-              <p className="text-[10px] text-muted-foreground">Falhas permitidas</p>
-            </div>
-            <div className="p-3 rounded-xl bg-card/60 border border-border/50 text-center space-y-1">
-              <Clock className="w-5 h-5 mx-auto text-blue-400" />
-              <p className="text-xs font-bold text-blue-400">{duration}d</p>
-              <p className="text-[10px] text-muted-foreground">Duração</p>
-            </div>
-          </div>
-
-          {/* AÇÃO PRINCIPAL */}
-          <div className="animate-fade-in" style={{ animationDelay: '0.3s' }}>
-            {!isActive && !isFinished ? (
-              <Button
-                onClick={() => setConfirmStartOpen(true)}
-                className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold tracking-wider uppercase text-sm gap-2 shadow-[0_0_20px_hsl(var(--primary)/0.3)]"
-              >
-                <Swords className="w-5 h-5" />
-                Entrar em Batalha
-              </Button>
-            ) : isActive ? (
-              <Button
-                onClick={() => setConfirmAbandonOpen(true)}
-                variant="outline"
-                className="w-full h-12 border-red-500/40 text-red-400 hover:bg-red-500/10 font-bold tracking-wider uppercase text-sm gap-2"
-              >
-                <X className="w-5 h-5" />
-                Abandonar Batalha
-              </Button>
-            ) : isFinished ? (
-              <Button
-                onClick={() => setConfirmStartOpen(true)}
-                variant="outline"
-                className="w-full h-12 border-primary/30 text-primary hover:bg-primary/10 font-bold tracking-wider uppercase text-sm gap-2"
-              >
-                <Swords className="w-5 h-5" />
-                {battle.status === 'won' ? 'Lutar Novamente' : 'Tentar Novamente'}
-              </Button>
-            ) : null}
-          </div>
-
-          {/* ESTATÍSTICAS */}
-          <div className="flex items-center justify-center gap-6 py-2 animate-fade-in" style={{ animationDelay: '0.35s' }}>
-            <div className="flex items-center gap-1.5 text-sm">
-              <Trophy className="w-4 h-4 text-green-400" />
-              <span className="text-muted-foreground">Vitórias:</span>
-              <span className="text-green-400 font-bold">{battle.wins}</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-sm">
-              <XCircle className="w-4 h-4 text-red-400" />
-              <span className="text-muted-foreground">Derrotas:</span>
-              <span className="text-red-400 font-bold">{battle.losses}</span>
-            </div>
-          </div>
-
-          {/* CALENDÁRIO DE GOLPES */}
-          {(isActive || isFinished) && (
-            <div className="space-y-3 animate-fade-in" style={{ animationDelay: '0.4s' }}>
-              <div className="text-center space-y-1">
-                <h2 className="font-display text-sm tracking-wider text-primary uppercase">Golpes</h2>
-                <p className="text-xs text-muted-foreground">Realize ataques diários para derrotar o boss</p>
-              </div>
-
-              <div className="p-4 rounded-xl bg-card/60 border border-border/50">
-                <div className="flex items-center justify-between mb-3">
-                  <p className="text-[10px] text-muted-foreground">Clique no dia para registrar o ataque</p>
-                  <div className="flex gap-3 text-[10px] text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded-sm bg-primary/30 border border-primary/50" /> Sucesso
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded-sm bg-red-500/30 border border-red-500/50" /> Falha
-                    </span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-7 gap-1.5 mb-1.5">
-                  {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((d, i) => (
-                    <div key={i} className="text-center text-[9px] text-muted-foreground/60 font-medium">{d}</div>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-7 gap-1.5">
-                  {(() => {
-                    return (
-                      <>
-                        {Array.from({ length: calendarStartOffset }).map((_, index) => (
-                          <div
-                            key={`empty-${index}`}
-                            aria-hidden="true"
-                            className="aspect-square rounded-lg border border-transparent"
-                          />
-                        ))}
-                        {battle.days.map((dayData) => {
-                    const calendarDay = Number(dayData.day);
-                    const isCurrent = calendarDay === liveCurrentDay;
-                    const isPastPending = isActive && dayData.status === 'pending' && calendarDay < liveCurrentDay;
-                    const visualStatus = isPastPending ? 'fail' : dayData.status;
-                    const dateKey = getBattleDayDateKey(battle.startedAt, calendarDay);
-                    const dateLabel = dateKey ? dateKey.slice(5).split('-').reverse().join('/') : '';
-                    const isRecorded = visualStatus === 'success' || visualStatus === 'fail';
-                    // Recorded days: always clickable for read-only view.
-                    // The current day's status decides availability; timestamps
-                    // from legacy/corrected days cannot block a pending day.
-                    const isClickable =
-                      isRecorded ||
-                      (isActive && dayData.status === 'pending' && !isPastPending && (testUnlocked || calendarDay === liveCurrentDay));
-                    return (
-                      <button
-                        key={dayData.day}
-                        disabled={!isClickable}
-                        onClick={() => isClickable && setSelectedDay(calendarDay)}
-                        className={cn(
-                          "aspect-square rounded-lg flex flex-col items-center justify-center text-[10px] font-medium transition-all duration-200 border",
-                          visualStatus === 'success'
-                            ? "bg-primary/15 border-primary/40 text-primary shadow-[0_0_8px_hsl(var(--primary)/0.2)]"
-                            : visualStatus === 'fail'
-                              ? "bg-red-500/15 border-red-500/40 text-red-400"
-                              : isCurrent && isActive
-                                ? "bg-primary/10 border-primary text-primary shadow-[0_0_12px_hsl(var(--primary)/0.5)] cursor-pointer hover:bg-primary/20"
-                                : testUnlocked && isActive
-                                  ? "bg-muted/10 border-border/50 text-muted-foreground hover:bg-primary/10 hover:border-primary/40"
-                                  : "bg-muted/5 border-border/30 text-muted-foreground/40",
-                          isClickable && "cursor-pointer hover:scale-105"
-                        )}
-                      >
-                        <span>{dayData.day}</span>
-                        {visualStatus === 'success' && <CheckCircle2 className="w-2.5 h-2.5 mt-0.5" />}
-                        {visualStatus === 'fail' && <X className="w-2.5 h-2.5 mt-0.5" />}
-                        {visualStatus === 'pending' && dateLabel && (
-                          <span className="mt-0.5 text-[8px] leading-none text-muted-foreground/55">{dateLabel}</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                      </>
-                    );
-                  })()}
-                </div>
-              </div>
-
-
-              <Dialog open={selectedDay !== null} onOpenChange={(open) => !open && setSelectedDay(null)}>
-                <DialogContent className="bg-card border-border/50">
-                  <DialogHeader>
-                    <DialogTitle className="text-primary font-display tracking-wider">Dia {selectedDay}</DialogTitle>
-                  </DialogHeader>
-                  {selectedDayData && (
-                    <div className="space-y-4 pt-2">
-                      <div className="p-3 rounded-lg bg-muted/20 border border-border/50">
-                        <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Ação do dia</p>
-                        <p className="text-sm text-foreground font-medium">{selectedDayData.action}</p>
-                      </div>
-                      {selectedDayData.status === 'pending' ? (
-                        <div className="grid grid-cols-2 gap-3">
-                          <Button
-                            disabled={recordingDay === selectedDay}
-                            onClick={async () => {
-                              setRecordingDay(selectedDay!);
-                              try {
-                                const saved = await recordDayAction(boss.id, selectedDay!, true);
-                                if (saved) setSelectedDay(null);
-                              } finally {
-                                setRecordingDay(null);
-                              }
-                            }}
-                            className="h-16 flex-col gap-1 bg-green-500/10 border border-green-500/30 text-green-400 hover:bg-green-500/20"
-                            variant="ghost"
-                          >
-                            <CheckCircle2 className="w-6 h-6" />
-                            <span className="text-xs font-medium">
-                              {recordingDay === selectedDay ? 'Salvando...' : 'Concluir ação'}
-                            </span>
-                          </Button>
-                          <Button
-                            disabled={recordingDay === selectedDay}
-                            onClick={async () => {
-                              setRecordingDay(selectedDay!);
-                              try {
-                                const saved = await recordDayAction(boss.id, selectedDay!, false);
-                                if (saved) setSelectedDay(null);
-                              } finally {
-                                setRecordingDay(null);
-                              }
-                            }}
-                            className="h-16 flex-col gap-1 bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20"
-                            variant="ghost"
-                          >
-                            <X className="w-6 h-6" />
-                            <span className="text-xs font-medium">
-                              {recordingDay === selectedDay ? 'Salvando...' : 'Falhei hoje'}
-                            </span>
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className={cn(
-                          "p-3 rounded-lg border text-center flex items-center justify-center gap-2",
-                          selectedDayData.status === 'success'
-                            ? "bg-green-500/10 border-green-500/30 text-green-400"
-                            : "bg-red-500/10 border-red-500/30 text-red-400"
-                        )}>
-                          {selectedDayData.status === 'success' ? (
-                            <><CheckCircle2 className="w-5 h-5" /><span className="text-sm font-medium">Concluída</span></>
-                          ) : (
-                            <><X className="w-5 h-5" /><span className="text-sm font-medium">Falhou</span></>
-                          )}
-                          <span className="text-[10px] text-muted-foreground ml-2">(apenas consulta)</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </DialogContent>
-              </Dialog>
-
-
-              {isFinished && (
-                <div className={cn(
-                  "p-4 rounded-xl border text-center",
-                  battle.status === 'won' ? "bg-green-500/10 border-green-500/30" : "bg-red-500/10 border-red-500/30"
-                )}>
-                  <p className={cn(
-                    "font-display text-lg tracking-wider",
-                    battle.status === 'won' ? "text-green-400" : "text-red-400"
-                  )}>
-                    {battle.status === 'won' ? '🏆 VITÓRIA!' : '💀 DERROTA'}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {battle.status === 'won'
-                      ? `Você ganhou ${boss.xpReward} XP!`
-                      : `Você perdeu ${penaltyXp} pontos.`}
-                  </p>
-                </div>
               )}
             </div>
           )}
+        />
+        {active && (
+          <div className="flex flex-wrap gap-2">
+            <Badge>Em batalha</Badge>
+            {!todayAction && <Badge>Ação de hoje indisponível</Badge>}
+          </div>
+        )}
+      </div>
 
-          {/* CONFIRMAR INÍCIO DE BATALHA */}
-          <Dialog open={confirmStartOpen} onOpenChange={setConfirmStartOpen}>
-            <DialogContent className="bg-card border-border/50 max-h-[90vh] overflow-y-auto max-w-lg">
-              <DialogHeader>
-                <DialogTitle className="font-display text-xl tracking-wider uppercase text-center text-primary flex items-center justify-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-amber-400" />
-                  Prepare-se para a Batalha
-                </DialogTitle>
-              </DialogHeader>
-              <div className="space-y-3 text-sm text-muted-foreground leading-relaxed pt-2">
-                <p>
-                  Esta batalha foi construída com base em princípios da <span className="text-foreground font-medium">Psicologia, Neurociência e Terapia Cognitivo-Comportamental (TCC)</span>, mas não substitui acompanhamento profissional quando necessário.
-                </p>
-                <p>
-                  O objetivo não é apenas vencer um hábito, vício ou problema específico, mas sim desenvolver <span className="text-foreground">autoconsciência, disciplina, regulação emocional e controle</span> sobre comportamentos que hoje limitam o seu potencial.
-                </p>
-                <p>Ao longo dos próximos <span className="text-primary font-semibold">30 dias</span>, cada golpe foi cuidadosamente planejado para:</p>
-                <ul className="space-y-1 pl-2">
-                  <li>• Identificar e enfraquecer gatilhos automáticos.</li>
-                  <li>• Fortalecer sua capacidade de autocontrole.</li>
-                  <li>• Desenvolver novos padrões de pensamento e comportamento.</li>
-                  <li>• Criar fontes mais saudáveis de recompensa e satisfação.</li>
-                  <li>• Aumentar sua clareza mental e consciência emocional.</li>
-                </ul>
-                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
-                  <p className="text-xs font-semibold text-amber-400 flex items-center gap-1.5 mb-1">
-                    <Swords className="w-3.5 h-3.5" /> IMPORTANTE
-                  </p>
-                  <p className="text-xs text-foreground/90">
-                    Após iniciar o combate, você não poderá enfrentar outro BOSS até vencer ou ser derrotado pelo atual.
-                  </p>
-                </div>
-                <p className="text-center text-foreground font-medium pt-1">
-                  Tem certeza que está pronto para iniciar este combate?
-                </p>
-              </div>
-              <div className="flex flex-col gap-2 pt-3">
-                <Button
-                  onClick={() => { setConfirmStartOpen(false); startBattle(boss.id); }}
-                  className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold tracking-wider uppercase text-sm shadow-[0_0_20px_hsl(var(--primary)/0.3)]"
-                >
-                  Sim, estou pronto!
-                </Button>
-                <Button
-                  onClick={() => setConfirmStartOpen(false)}
-                  variant="ghost"
-                  className="w-full text-muted-foreground hover:text-foreground"
-                >
-                  Não, preciso me preparar melhor
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+      <PageState state="content">
+        <BossOverview
+          boss={boss}
+          displayName={displayName}
+          health={Math.max(0, 100 - getProgress(boss.id))}
+          duration={duration}
+          maxFails={maxFails}
+          penaltyXp={penaltyXp}
+          wins={battle.wins}
+          losses={battle.losses}
+        />
+        {(active || finished) && (
+          <BossBattleCalendar battle={battle} currentDay={currentDay} eligibleDay={eligibleDay} onSelect={selectDay} />
+        )}
+        {finished && (
+          <div className="space-y-2">
+            <Badge variant={battle.status === 'won' ? 'success' : 'destructive'}>{battle.status === 'won' ? 'Vitória' : 'Derrota'}</Badge>
+            <p className="text-sm">
+              {battle.status === 'won'
+                ? `Você ganhou ${formatNumber.format(boss.xpReward)} XP.`
+                : `Você perdeu ${formatNumber.format(penaltyXp)} pontos.`}
+            </p>
+          </div>
+        )}
+        <BossDayDialog
+          day={selectedEntry}
+          canRecord={canRecord}
+          missed={missed}
+          pendingResult={pendingResult}
+          onClose={() => setSelectedDay(null)}
+          restoreFocus={restoreDayFocus}
+          onRecord={recordDay}
+        />
+        {(active || isCustom) && (
+          <div className="flex flex-wrap gap-2">
+            {active && (
+              <BossConfirmDialog
+                label="Abandonar batalha"
+                description="Abandonar esta batalha contará como derrota. Você perderá o progresso desta campanha."
+                trigger={<Button type="button" variant="outline">Abandonar batalha</Button>}
+                onConfirm={() => abandonBattle(boss.id)}
+              />
+            )}
+            {isCustom && (
+              <BossConfirmDialog
+                label="Excluir chefão"
+                description="O chefão será excluído permanentemente."
+                trigger={<Button type="button" variant="ghost" className="text-destructive"><Trash2 aria-hidden="true" /> Excluir chefão</Button>}
+                onConfirm={() => { deleteBoss(boss.id); navigate('/bosses'); }}
+              />
+            )}
+          </div>
+        )}
+      </PageState>
+    </div>
+  );
+}
 
-          {/* CONFIRMAR ABANDONO */}
-          <Dialog open={confirmAbandonOpen} onOpenChange={setConfirmAbandonOpen}>
-            <DialogContent className="bg-card border-border/50 max-w-md">
-              <DialogHeader>
-                <DialogTitle className="font-display text-lg tracking-wider uppercase text-center text-red-400 flex items-center justify-center gap-2">
-                  <AlertTriangle className="w-5 h-5" />
-                  Abandonar Batalha?
-                </DialogTitle>
-              </DialogHeader>
-              <div className="space-y-3 text-sm text-muted-foreground leading-relaxed pt-2">
-                <p>
-                  Se você abandonar esta batalha, ela será considerada uma <span className="text-red-400 font-bold uppercase">Derrota</span>.
-                </p>
-                <p>
-                  Você perderá todo o progresso desta batalha e somente poderá iniciar uma nova após encerrar este combate.
-                </p>
-                <p className="text-center text-foreground font-medium pt-1">
-                  Tem certeza que deseja abandonar?
-                </p>
-              </div>
-              <div className="flex flex-col gap-2 pt-3">
-                <Button
-                  onClick={() => { setConfirmAbandonOpen(false); abandonBattle(boss.id); }}
-                  className="w-full h-11 bg-red-500 hover:bg-red-500/90 text-white font-bold tracking-wider uppercase text-sm"
-                >
-                  Sim, abandonar batalha
-                </Button>
-                <Button
-                  onClick={() => setConfirmAbandonOpen(false)}
-                  variant="ghost"
-                  className="w-full text-muted-foreground hover:text-foreground"
-                >
-                  Cancelar
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+export default function BossDetail() {
+  const { id } = useParams<{ id: string }>();
+  const { bosses } = useBoss();
+  const boss = bosses.find(item => item.id === id);
 
-          <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Excluir Chefão</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Tem certeza que deseja excluir este Chefão? Esta ação não poderá ser desfeita.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => {
-                    setConfirmDeleteOpen(false);
-                    deleteBoss(boss.id);
-                    navigate('/bosses');
-                  }}
-                  className="bg-red-500 hover:bg-red-600 text-white"
-                >
-                  Excluir
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+  return (
+    <MainLayout>
+      {boss ? (
+        <BossCampaign key={boss.id} boss={boss} />
+      ) : (
+        <div className="mx-auto max-w-3xl space-y-6">
+          <PageHeader title="Detalhe do chefão" backTo="/bosses" />
+          <PageState state="empty" title="Detalhe indisponível" description="Volte à coleção para consultar os chefões disponíveis." />
         </div>
-      </PageTransition>
+      )}
     </MainLayout>
   );
 }

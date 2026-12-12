@@ -2,6 +2,7 @@ import { BookOpen } from 'lucide-react';
 import { ResponsiveDialog } from '@/components/layout/ResponsiveDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
+import { useDesktop } from '@/hooks/useDesktop';
 import type { Boss, BossAbility } from '@/types/boss';
 
 interface Props {
@@ -60,6 +61,7 @@ function BestiaryTraits({ title, traits }: { title: string; traits: BossAbility[
 }
 
 export function BossBestiaryDialog({ boss, displayName, subtitle }: Props) {
+  const desktop = useDesktop();
   const penaltyAreas = boss.rules?.penaltyAreas ?? [boss.attributeArea || 'Mental'];
   const rewardAreas = boss.rules?.rewardAreas ?? [boss.attributeArea || 'Mental'];
   const penaltyPoints = boss.rules?.penaltyPoints ?? boss.penaltyXp ?? 100;
@@ -78,7 +80,11 @@ export function BossBestiaryDialog({ boss, displayName, subtitle }: Props) {
       description={showSubtitle ? subtitleText : undefined}
       scrollBody
       trigger={
-        <Button type="button" variant="outline">
+        <Button
+          type="button"
+          variant={desktop ? 'outline' : 'ghost'}
+          className={desktop ? undefined : 'px-1 text-muted-foreground'}
+        >
           <BookOpen aria-hidden="true" /> Consultar bestiário
         </Button>
       }

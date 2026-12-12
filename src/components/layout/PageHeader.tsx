@@ -25,7 +25,7 @@ export function PageHeader({ title, description, backTo, onBack, actions }: Page
             <ArrowLeft aria-hidden="true" />
           </Button>
         )}
-        <div>
+        <div className="min-w-0 break-words">
           <h1 className="text-2xl font-extrabold">{title}</h1>
           {description && <p className="max-w-prose text-sm text-muted-foreground">{description}</p>}
         </div>
