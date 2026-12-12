@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Hourglass, LoaderCircle } from 'lucide-react';
 import { AreaIcon } from '@/components/game/AreaIcon';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
@@ -46,7 +46,9 @@ export function BossQuizSteps({
     return (
       <div className="space-y-2 py-6">
         <h3 ref={heading} tabIndex={-1} className="flex items-center gap-2 text-base font-bold">
-          <Loader2 aria-hidden="true" className="size-5 motion-safe:animate-spin" /> Gerando chefão
+          <LoaderCircle aria-hidden="true" className="size-5 shrink-0 animate-spin motion-reduce:hidden" />
+          <Hourglass aria-hidden="true" className="hidden size-5 shrink-0 motion-reduce:block" />
+          Gerando chefão
         </h3>
         <p role="status" className="text-sm text-muted-foreground">Preparando sua batalha de 30 dias.</p>
       </div>
