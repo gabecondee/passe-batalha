@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { DifficultyPips } from '@/components/game/DifficultyPips';
 import { MissionLimitsInfo } from './MissionLimitsInfo';
 import { AREA_CONFIG, AREA_IDS } from '@/lib/areaConfig';
 import { MISSION_DIFFICULTIES } from '@/lib/missionDifficultyConfig';
@@ -18,13 +19,13 @@ export function MissionFilterBands({ difficulty, areas, setDifficulty, setAreas,
     <section aria-label="Filtrar por dificuldade">
       <div className="flex items-center justify-between"><h2 className="text-xs font-medium uppercase text-muted-foreground">Por dificuldade · Limite</h2>
         <MissionLimitsInfo><p className="mb-3 text-sm text-muted-foreground">Crie suas missões com sabedoria, pois a quantidade é limitada pela dificuldade escolhida.</p>
-          <ul className="space-y-3">{MISSION_DIFFICULTIES.map(item => { const used = counts.byDifficulty[item.level] ?? 0; const limit = MISSION_ACTIVE_LIMITS[item.level]; return <li key={item.level} className="flex gap-2 text-sm"><item.icon aria-hidden="true" className={cn('mt-0.5 size-4 shrink-0', item.color)} /><div><p className="font-medium">{item.label} · {used}/{limit ?? '∞'}</p><p className="text-xs text-muted-foreground">{item.description}</p></div></li>; })}</ul>
+          <ul className="space-y-3">{MISSION_DIFFICULTIES.map(item => { const used = counts.byDifficulty[item.level] ?? 0; const limit = MISSION_ACTIVE_LIMITS[item.level]; return <li key={item.level} className="flex gap-2 text-sm"><div><p className="font-medium"><DifficultyPips level={item.level} /> · {used}/{limit ?? '∞'}</p><p className="text-xs text-muted-foreground">{item.description}</p></div></li>; })}</ul>
         </MissionLimitsInfo>
       </div>
       <div className="grid grid-cols-5 gap-1">
         {MISSION_DIFFICULTIES.map(item => { const used = counts.byDifficulty[item.level] ?? 0; const limit = MISSION_ACTIVE_LIMITS[item.level]; const full = limit !== null && used >= limit; const label = `${item.label}: ${used} de ${limit === null ? 'sem limite' : limit} missões${full ? ', limite atingido' : ''}. Filtrar por ${item.label}`;
           return <button key={item.level} type="button" aria-pressed={difficulty.includes(item.level)} aria-label={label} onClick={() => setDifficulty(toggle(difficulty, item.level))} className={cell(difficulty.includes(item.level), used === 0)}>
-            <span className="sr-only">{label}</span><item.icon aria-hidden="true" className={cn('mx-auto size-4', item.color)} /><span aria-hidden="true" className={cn('mt-1 block text-xs font-medium tabular-nums', full && item.color)}>{used}/{limit ?? '∞'}</span><span aria-hidden="true" className="block truncate text-[10px] text-muted-foreground">{item.short}</span>
+            <span className="sr-only">{label}</span><span aria-hidden="true" className="mt-1 block text-xs font-medium tabular-nums">{used}/{limit ?? '∞'}</span><span aria-hidden="true" className="block truncate text-[10px] text-muted-foreground">{item.short}</span>
           </button>; })}
       </div>
     </section>

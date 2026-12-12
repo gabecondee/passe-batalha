@@ -24,4 +24,4 @@ Fonte única de verdade para a interface. O agente lê o `AGENTS.md` da raiz, qu
 
 ## Trava de CI
 
-`scripts/check-design.mjs` (na raiz do projeto) impede novas violações; o baseline fica em `scripts/design-baseline.json`.
+`scripts/diagnostics/check-design.mjs` impede novas violações; o baseline fica em `scripts/diagnostics/design-baseline.json`. Será encadeado em `npm run validate` ao final da tarefa T2.

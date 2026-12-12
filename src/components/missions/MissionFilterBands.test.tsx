@@ -13,7 +13,7 @@ it('keeps counters stable and shows difficulty detail only for exactly one selec
   }
   render(<Fixture />);
   const hard = screen.getByRole('button', { name: /Difícil: 2 de 2 missões, limite atingido/ });
-  const mental = screen.getByRole('button', { name: /MENTAL: 3 missões em andamento/ });
+  const mental = screen.getByRole('button', { name: /Mental: 3 missões em andamento/ });
   expect(screen.queryByText(/Oferecem bastante resistência mental/)).not.toBeInTheDocument();
   fireEvent.click(hard);
   expect(screen.getByText(/Oferecem bastante resistência mental/)).toHaveTextContent('limite atingido');

@@ -1,6 +1,8 @@
 import type { Config } from "tailwindcss";
 import animate from "tailwindcss-animate";
 
+const sans = ['"Nunito Variable"', 'system-ui', 'sans-serif'];
+
 export default {
   darkMode: ["class"],
   content: {
@@ -18,9 +20,10 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ['Orbitron', 'sans-serif'],
-        body: ['Inter', 'sans-serif'],
-        cinzel: ['Cinzel', 'serif'],
+        sans,
+        display: sans,
+        body: sans,
+        cinzel: sans,
       },
       colors: {
         border: "hsl(var(--border))",
@@ -31,6 +34,7 @@ export default {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
+          text: "hsl(var(--primary-text))",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
@@ -39,6 +43,7 @@ export default {
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
+          soft: "hsl(var(--destructive-soft))",
         },
         muted: {
           DEFAULT: "hsl(var(--muted))",
@@ -56,7 +61,31 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        // Attribute colors
+        success: {
+          DEFAULT: "hsl(var(--success))",
+          foreground: "hsl(var(--success-foreground))",
+          soft: "hsl(var(--success-soft))",
+        },
+        warning: {
+          DEFAULT: "hsl(var(--warning))",
+          foreground: "hsl(var(--warning-foreground))",
+          soft: "hsl(var(--warning-soft))",
+        },
+        area: {
+          fisica: "hsl(var(--area-fisica))",
+          mental: "hsl(var(--area-mental))",
+          espiritual: "hsl(var(--area-espiritual))",
+          profissional: "hsl(var(--area-profissional))",
+          financeira: "hsl(var(--area-financeira))",
+        },
+        rarity: {
+          comum: "hsl(var(--rarity-comum))",
+          rara: "hsl(var(--rarity-rara))",
+          epica: "hsl(var(--rarity-epica))",
+          lendaria: "hsl(var(--rarity-lendaria))",
+          mitica: "hsl(var(--rarity-mitica))",
+        },
+        // Temporary aliases for legacy consumers
         physical: "hsl(var(--physical))",
         mental: "hsl(var(--mental))",
         spiritual: "hsl(var(--spiritual))",
@@ -83,9 +112,12 @@ export default {
       },
       borderRadius: {
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
+        md: "0.5rem",
         sm: "calc(var(--radius) - 4px)",
       },
+      spacing: { 13: "3.25rem" },
+      transitionDuration: { 400: "400ms" },
+      boxShadow: { overlay: "0 8px 24px hsl(var(--foreground) / 0.12)" },
       keyframes: {
         "accordion-down": {
           from: { height: "0" },

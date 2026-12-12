@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { GameProvider } from "@/contexts/GameContext";
 import { BossProvider } from "@/contexts/BossContext";
-import { ThemeProvider } from "@/contexts/ThemeContext";
+import { ThemeProvider } from "next-themes";
+import { lazy, Suspense } from "react";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -48,11 +49,13 @@ import ResetPassword from "./pages/ResetPassword";
 import InactiveSubscription from "./pages/InactiveSubscription";
 const queryClient = new QueryClient();
 
+const UiShowcase = import.meta.env.DEV ? lazy(() => import("./pages/UiShowcase")) : null;
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <AuthProvider>
-        <ThemeProvider>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <GameProvider>
             <BossProvider>
             <Toaster />
@@ -97,6 +100,7 @@ const App = () => (
               <Route path="/settings/support" element={<ProtectedRoute><SupportSettings /></ProtectedRoute>} />
               <Route path="/settings/account" element={<ProtectedRoute><AccountSettings /></ProtectedRoute>} />
               <Route path="/settings/legal" element={<ProtectedRoute><LegalSettings /></ProtectedRoute>} />
+              {UiShowcase && <Route path="/__ui" element={<Suspense fallback={<p role="status">Carregando</p>}><UiShowcase /></Suspense>} />}
               <Route path="*" element={<NotFound />} />
             </Routes>
             <GlobalAchievementPopup />

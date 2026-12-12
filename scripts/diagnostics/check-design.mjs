@@ -3,24 +3,26 @@
  * Trava de design do Passe de Batalha (ratchet).
  *
  * Conta violações das regras de docs/design-system/DESIGN.md por arquivo e compara com
- * scripts/design-baseline.json. A contagem de um arquivo só pode DIMINUIR:
+ * scripts/diagnostics/design-baseline.json. A contagem de um arquivo só pode DIMINUIR:
  * - arquivo novo ou migrado: precisa ter 0 violações;
  * - arquivo legado: não pode piorar.
  *
  * Uso:
- *   node scripts/check-design.mjs                    # valida (use no CI)
- *   node scripts/check-design.mjs --update-baseline  # regrava o baseline (após migrar páginas)
- *   node scripts/check-design.mjs --report           # mostra os maiores ofensores
+ *   node scripts/diagnostics/check-design.mjs                    # valida (use no CI)
+ *   node scripts/diagnostics/check-design.mjs --update-baseline  # regrava o baseline (após migrar páginas)
+ *   node scripts/diagnostics/check-design.mjs --report           # mostra os maiores ofensores
  *
  * Exceção pontual (exige justificativa na mesma linha):
  *   // design-ignore: motivo
  */
 import { readdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = process.cwd();
+// Raiz do projeto resolvida a partir deste módulo (scripts/diagnostics/ -> raiz), não do cwd.
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SRC = join(ROOT, 'src');
-const BASELINE = join(ROOT, 'scripts', 'design-baseline.json');
+const BASELINE = join(ROOT, 'scripts', 'diagnostics', 'design-baseline.json');
 
 const EXT = /\.(tsx?|css)$/;
 const SKIP_FILE = /(\.test\.|\.spec\.|[\\/]integrations[\\/]supabase[\\/]types\.ts$)/;

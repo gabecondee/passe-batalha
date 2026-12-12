@@ -19,7 +19,7 @@
 
 ### Fase 0 — Preparação
 - [x] Auditoria (`docs/design-system/migration/audit/00–07`)
-- [x] Documentos (`docs/design-system/`, `AGENTS.md`, `scripts/check-design.mjs`)
+- [x] Documentos (`docs/design-system/`, `AGENTS.md`, `scripts/diagnostics/check-design.mjs`)
 - [ ] Branch `refactor/design-system` + **preview deploy** da branch (há `vercel.json`)
 - [ ] Capturas de todas as telas atuais (375 e 1280) em `docs/design-system/migration/screens/before/`
 - [ ] Rodar `npm test` e anotar o estado inicial (verde? quais falham?)
@@ -32,7 +32,7 @@ Fechar D1–D8 (`UX_AUDIT.md §9`). Se alguma mudar, atualize `DESIGN.md`/`UX.md
 | Tarefa | Entrega | Critério de aceite |
 | --- | --- | --- |
 | **T1 Tokens e tema** | `styles/tokens.css` (claro/escuro), `tailwind.config.ts` conforme `DESIGN.md §11`, `next-themes` com `class`, fonte Nunito auto-hospedada, `index.css` enxuto, `legacy.css` **temporário** mapeando tokens antigos (`--physical`, `--legendary`…) para os novos, `theme-color` do `<meta>` e do manifest PWA | App abre em claro/escuro/automático; 6 temas e `ThemeContext` removidos; páginas legadas funcionam (aparência aproximada); service worker não serve CSS antigo (versão do cache atualizada) |
-| **T2 Trava** | `scripts/check-design.mjs`, baseline inicial, script `check:design` no `package.json` e no CI | `npm run check:design` passa; criar uma violação o faz falhar |
+| **T2 Trava** | `scripts/diagnostics/check-design.mjs`, baseline inicial, script `check:design` no `package.json`, a ser encadeado em `npm run validate` e no CI ao concluir a T2 | `npm run check:design` passa; criar uma violação o faz falhar |
 | **T3 Primitivas** | `card`, `badge`, `progress`, `skeleton`, `switch`, `separator`, `avatar`, `drawer`, `toggle-group`; `button`/`input`/`select`/etc. alinhados (alturas, raios); Sonner único | Catálogo de `COMPONENTS.md` implementado; página temporária `/__ui` (só em dev) mostra todas as variantes em claro/escuro |
 | **T4 Peças de jogo** | `game/*` (`XpBar`, `LevelBadge`, `AreaBadge`, `DifficultyPips`, `RarityBadge`, `RankBadge`, `RewardChip`, `BossHealthBar`, `StatTile`, `Celebration`); `areaConfig` unificado (fim das 2 paletas); `missionDifficultyConfig` sem cor | Visíveis em `/__ui`; nenhuma classe de cor literal nos arquivos de config |
 | **T5 Layout e estados** | `AppShell`, `PageHeader`, `PageSection`, `PageState`, `EmptyState`, `ErrorState`, `ResponsiveDialog`, `NumberStepper`, `FilterChips`, `SegmentedControl` | Em `/__ui`; `MotionConfig reducedMotion="user"` na raiz |
@@ -77,11 +77,11 @@ Legenda: ⬜ não iniciado · 🟨 em andamento · ✅ pronto
 
 | Item | Status | PR / commit | Antes / depois | Notas |
 | --- | --- | --- | --- | --- |
-| T1 Tokens e tema | ⬜ | | | |
+| T1 Tokens e tema | 🟨 | | `/__ui` em claro/escuro | Implementada. Seletor com 3 modos, Nunito e precache versionado. Falta conferir a atualização em uma instalação do PWA. |
 | T2 Trava | ⬜ | | | |
-| T3 Primitivas | ⬜ | | | |
-| T4 Peças de jogo | ⬜ | | | |
-| T5 Layout e estados | ⬜ | | | |
+| T3 Primitivas | 🟨 | | `/__ui` em claro/escuro | Primitivas e `FormField` implementados e testados. Código novo usa Sonner. Toast Radix fica para a limpeza final. |
+| T4 Peças de jogo | 🟨 | | `/__ui` em claro/escuro | Escopo reduzido implementado (`AreaBadge`/`AreaIcon`, `DifficultyPips`, `XpBar`, `LevelBadge`, `StatTile`). `ReorderButton` movido. Demais peças, `HexagonRank` e `LevelUpOverlay` ficam para outro trabalho. |
+| T5 Layout e estados | 🟨 | | `/__ui` em claro/escuro | Componentes e `MotionConfig` implementados. `MainLayout` continua como shell. |
 | T6 Navegação | ⬜ | | | |
 | Missões (piloto) | ⬜ | | | |
 | Início | ⬜ | | | |
@@ -99,6 +99,10 @@ Legenda: ⬜ não iniciado · 🟨 em andamento · ✅ pronto
 | Configurações | ⬜ | | | |
 | Auth / legais / landing | ⬜ | | | |
 | Onboarding | ⬜ | | | |
+
+**Validação de T1, T3, T4 e T5.** TypeScript, build e 250 testes passaram. A trava de design passou e o baseline caiu de 1.969 para 1.766 violações, todas em arquivos legados. As quatro linhas seguem em andamento porque `npm run validate` para nos erros preexistentes de `no-explicit-any` em `supabase/functions/generate-boss/index.ts:518` e `supabase/functions/stripe-webhook/index.ts:100`.
+
+A vitrine foi conferida no Edge em 375, 768 e 1280 px, em claro e escuro. Ficaram pendentes as capturas de Aparência com sessão autenticada e a comparação do PWA instalado antes e depois de atualizar.
 
 ## Riscos e cuidados
 

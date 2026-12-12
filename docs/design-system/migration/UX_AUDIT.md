@@ -43,7 +43,7 @@ Vagas  Insana 1/1 · Difícil 2/2 · Média 3/4 · Fácil 0/6 · Muito fácil �
 └──────────────────────────────────────────────────┘
 ```
 
-- `/missions?area=fisica` continua funcionando (a rota atual vira o estado do filtro).
+- `/missions?area=physical` continua funcionando (a rota atual vira o estado do filtro).
 - "Vagas" vira uma linha de chips; `ⓘ` abre `ResponsiveDialog` com a explicação ("Crie suas missões com sabedoria…"). Na primeira visita, banner dispensável.
 - **Nova missão:** botão primário; abre `ResponsiveDialog`; a **área vem preenchida pelo filtro ativo**. Se a vaga da dificuldade acabou, o seletor mostra a opção desabilitada com o motivo ("Vagas Insana: 1/1").
 - **Ação do dia no card:** missão sem etapas → botão "Hoje" (1 toque); com etapas → o card expande com o checklist, sem navegar.

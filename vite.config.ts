@@ -29,6 +29,8 @@ export default defineConfig(({ command, mode }) => {
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
       workbox: {
+        cacheId: 'passe-batalha-tokens-v1',
+        globPatterns: ['**/*.{js,css,html,woff2}'],
         // The dev server serves modules on demand; its worker directory contains no built assets.
         ...(command === 'serve' ? { globPatterns: [] } : {}),
         // Artwork is cached when viewed, rather than all downloaded at installation.
@@ -68,8 +70,8 @@ export default defineConfig(({ command, mode }) => {
         short_name: 'Passe de Batalha',
         lang: 'pt-BR',
         description: 'Gamifique sua vida e evolua em 5 áreas.',
-        theme_color: '#0f172a', // Cor de fundo principal
-        background_color: '#0f172a',
+        theme_color: '#f9fafb', // Superfície do tema claro
+        background_color: '#f9fafb',
         display: 'standalone',
         icons: [
           {

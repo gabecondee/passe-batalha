@@ -7,7 +7,7 @@
 1. **Uma ação primária por tela**, sempre visível, nomeada pelo que faz.
 2. **O operacional vem primeiro; a explicação fica fora do caminho.** Informação lida uma única vez (regras, limites, dicas) vai para onboarding, `ⓘ` ou ajuda, não ocupa o topo de uma tela de uso diário.
 3. **Profundidade mínima.** Tarefa frequente: ≤ 2 toques a partir do Início. Ação diária (registrar, marcar, concluir): **1 toque, na própria lista**, sem abrir detalhe.
-4. **Filtro, não página.** Se duas telas diferem só pelo recorte (ex.: "Área Física"), é um filtro (`?area=fisica`) numa tela só.
+4. **Filtro, não página.** Se duas telas diferem só pelo recorte (ex.: "Área Física"), é um filtro (`?area=physical`) numa tela só.
 5. **Uma informação, uma representação por tela.** Contador e filtro que mostram o mesmo número, título e descrição idênticos, resumo + lista repetindo dados: escolha um.
 6. **Navegação diz o que há dentro.** Nome do menu = conteúdo. Sem agrupadores vagos; sem hub que só tem atalhos.
 7. **Todo destino tem entrada.** Se existe rota para usuário, existe caminho visível até ela.

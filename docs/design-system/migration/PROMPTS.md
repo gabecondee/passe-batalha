@@ -9,9 +9,9 @@ Confirme que existem, sem alterar o conteúdo:
 - AGENTS.md na raiz
 - docs/design-system/: README, DESIGN, COMPONENTS, CONVENTIONS, STRUCTURE, UX
 - docs/design-system/migration/: MIGRATION, UX_AUDIT, PROMPTS (e audit/ com os relatórios 00–07)
-- scripts/check-design.mjs
+- scripts/diagnostics/check-design.mjs
 
-Depois: adicione "check:design": "node scripts/check-design.mjs" aos scripts do package.json,
+Depois: adicione "check:design": "node scripts/diagnostics/check-design.mjs" aos scripts do package.json,
 rode `npm run check:design -- --update-baseline` e me mostre o resultado de
 `npm run check:design -- --report`. Não altere mais nada.
 ```

@@ -22,7 +22,7 @@ src/
 └── index.css          # @tailwind + base + utilitários mínimos (meta ≤ 120 linhas; hoje 616)
 ```
 
-Fora de `src/`: `docs/design-system/` (estes documentos; `migration/` é temporário), `scripts/check-design.mjs` + `scripts/design-baseline.json`, `AGENTS.md` na raiz. Confirme o local do `tailwind.config.ts` (hoje `config/tailwind.config.ts`) e mantenha-o referenciado no `components.json` do shadcn.
+Fora de `src/`: `docs/design-system/` (estes documentos; `migration/` é temporário), `scripts/diagnostics/check-design.mjs` + `scripts/diagnostics/design-baseline.json`, `AGENTS.md` na raiz. Confirme o local do `tailwind.config.ts` (hoje `config/tailwind.config.ts`) e mantenha-o referenciado no `components.json` do shadcn.
 
 ## Onde colocar cada coisa
 

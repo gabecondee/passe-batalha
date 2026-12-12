@@ -149,7 +149,7 @@ function EnergyHistoryDetails({ today, recommendations }: { today: string; recom
       {filter === 'custom' && !editingCustom && (
         <div className="flex items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
           <span>{periodDate.format(parseISO(customPeriod.start))} a {periodDate.format(parseISO(customPeriod.end))}</span>
-          <Button type="button" variant="link" size="sm" className="px-1 text-xs text-amber-300" onClick={() => setEditingCustom(true)}>
+          <Button type="button" variant="ghost" size="sm" className="px-1 text-xs text-amber-300" onClick={() => setEditingCustom(true)}>
             Editar<span className="sr-only"> período</span>
           </Button>
         </div>

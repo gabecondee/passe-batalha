@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Reorder, useDragControls } from 'framer-motion';
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ReorderButton } from '@/components/ui/reorder-button';
+import { ReorderButton } from '@/components/game/ReorderButton';
 import type { Exercise } from '@/lib/workoutStorage';
 import { applyExerciseOrder } from '@/hooks/useTrainingExerciseOrder';
 import { cn } from '@/lib/utils';

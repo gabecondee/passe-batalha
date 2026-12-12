@@ -71,7 +71,7 @@ describe('EnergyHistoryCard', () => {
     expect(history.getByRole('button', { name: '27 de outubro de 2026, sem registro' })).toBeInTheDocument();
     expect(history.getByRole('button', { name: 'Dias anteriores' })).toBeDisabled();
 
-    fireEvent.click(history.getByRole('button', { name: 'Close' }));
+    fireEvent.click(history.getByRole('button', { name: 'Fechar' }));
     fireEvent.click(screen.getByRole('button', { name: /ver histórico de energia/i }));
     expect(screen.getByRole('button', { name: '7 dias' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByLabelText('Data inicial')).not.toBeInTheDocument();

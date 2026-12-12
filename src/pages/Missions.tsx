@@ -197,7 +197,7 @@ export default function Missions() {
                     <Icon className={cn('w-6 h-6', cfg.color)} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className={cn('font-display tracking-wider text-sm', cfg.color)}>{cfg.label}</div>
+                    <div className="text-sm font-semibold text-foreground">{cfg.label}</div>
                     <div className="text-xs text-muted-foreground mt-0.5">
                       Missões em andamento: <span className="text-orange-400 font-semibold">{count}</span>
                     </div>

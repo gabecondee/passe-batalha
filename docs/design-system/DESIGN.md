@@ -84,6 +84,14 @@ Regras: a cor da área aparece **apenas** em ícone, ponto, barra de progresso o
 
 `rarity-comum` (neutro), `rarity-rara`, `rarity-epica`, `rarity-lendaria` (= o ouro da marca), `rarity-mitica`. Aparecem somente em `RarityBadge` e na moldura da medalha. A patente (`HexagonRank`, 46 cores hoje) usa **no máximo 1 token por tier**, sem gradiente. Os valores seguem a mesma regra de dessaturação das áreas; defina-os na tarefa de tokens e documente aqui.
 
+| Raridade | Claro | Escuro |
+| --- | --- | --- |
+| Comum | `muted-foreground` | `muted-foreground` |
+| Rara | `210 48% 47%` | `210 54% 66%` |
+| Épica | `268 47% 49%` | `268 53% 69%` |
+| Lendária | `primary` | `primary` |
+| Mítica | `315 43% 47%` | `315 50% 67%` |
+
 ## 4. Tipografia
 
 - Família única: **Nunito** (variável, auto-hospedada via `@fontsource-variable/nunito` para funcionar offline no PWA). Pesos: 400, 600, 700, 800.

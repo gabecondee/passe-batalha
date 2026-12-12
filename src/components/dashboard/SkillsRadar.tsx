@@ -1,34 +1,10 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Dumbbell, Brain, Sparkle, Briefcase, DollarSign } from 'lucide-react';
+import { AREA_CONFIG, AREA_IDS } from '@/lib/areaConfig';
 import { Attribute, AttributeType } from '@/types/game';
 import { cn } from '@/lib/utils';
 
-const ORDER: AttributeType[] = ['physical', 'mental', 'spiritual', 'professional', 'financial'];
-
-const LABELS: Record<AttributeType, string> = {
-  physical: 'Física',
-  mental: 'Mental',
-  spiritual: 'Espiritual',
-  professional: 'Profissional',
-  financial: 'Financeira',
-};
-
-const COLORS: Record<AttributeType, string> = {
-  physical: '#3b82f6',
-  mental: '#a855f7',
-  spiritual: '#facc15',
-  professional: '#22c55e',
-  financial: '#f59e0b',
-};
-
-const ICONS: Record<AttributeType, typeof Dumbbell> = {
-  physical: Dumbbell,
-  mental: Brain,
-  spiritual: Sparkle,
-  professional: Briefcase,
-  financial: DollarSign,
-};
+const ORDER = AREA_IDS;
 
 export function SkillsRadar({ attributes }: { attributes: Attribute[] }) {
   const [hovered, setHovered] = useState<AttributeType | null>(null);
@@ -131,8 +107,7 @@ export function SkillsRadar({ attributes }: { attributes: Attribute[] }) {
 
         {ORDER.map((k, i) => {
           const [x, y] = axisPoint(i);
-          const color = COLORS[k];
-          const Icon = ICONS[k];
+          const { icon: Icon, color } = AREA_CONFIG[k];
           const active = hovered === k;
           return (
             <g
@@ -146,13 +121,11 @@ export function SkillsRadar({ attributes }: { attributes: Attribute[] }) {
                 cx={x}
                 cy={y}
                 r={active ? 20 : 17}
-                fill="#05080f"
-                stroke={color}
+                className="fill-card stroke-border"
                 strokeWidth={active ? 2.2 : 1.8}
-                style={{ filter: `drop-shadow(0 0 ${active ? 12 : 8}px ${color}${active ? 'cc' : 'aa'})`, transition: 'all 0.2s' }}
               />
               <foreignObject x={x - 10} y={y - 10} width={20} height={20} pointerEvents="none">
-                <div style={{ color, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' }}>
+                <div className={cn('flex size-full items-center justify-center', color)}>
                   <Icon size={15} />
                 </div>
               </foreignObject>
@@ -164,21 +137,19 @@ export function SkillsRadar({ attributes }: { attributes: Attribute[] }) {
         {ORDER.map((k, i) => {
           const off = labelOffsets[i];
           const [x, y] = axisPoint(i);
-          const color = COLORS[k];
           return (
             <text
               key={`l-${k}`}
               x={x + off.dx}
               y={y + off.dy}
               textAnchor={off.anchor}
-              fill={color}
+              className="fill-foreground"
               fontSize="11"
               fontFamily="Inter, sans-serif"
               fontWeight={700}
               letterSpacing="0.8"
-              style={{ filter: `drop-shadow(0 0 6px ${color}80)` }}
             >
-              {LABELS[k].toUpperCase()}
+              {AREA_CONFIG[k].label}
             </text>
           );
         })}
@@ -198,18 +169,12 @@ export function SkillsRadar({ attributes }: { attributes: Attribute[] }) {
           >
             <div
               className={cn(
-                'pointer-events-none -translate-y-full px-3 py-1.5 rounded-lg border text-[11px] font-medium whitespace-nowrap',
+                'pointer-events-none -translate-y-full whitespace-nowrap rounded-lg border border-border bg-card px-3 py-2 text-xs font-medium text-foreground shadow-overlay',
                 flipX === 'right' && '-translate-x-full',
                 flipX === 'center' && '-translate-x-1/2'
               )}
-              style={{
-                background: 'rgba(5,8,15,0.95)',
-                borderColor: `${COLORS[hovered]}66`,
-                color: COLORS[hovered],
-                boxShadow: `0 0 12px ${COLORS[hovered]}55`,
-              }}
             >
-              {LABELS[hovered]} · {hoveredAttr.xp} XP
+              {AREA_CONFIG[hovered].label} · {hoveredAttr.xp} XP
             </div>
           </motion.div>
         )}

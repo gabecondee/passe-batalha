@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ReorderButton } from '@/components/ui/reorder-button';
+import { ReorderButton } from '@/components/game/ReorderButton';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AREA_CONFIG, AREA_IDS, OTHER_AREA } from '@/lib/areaConfig';

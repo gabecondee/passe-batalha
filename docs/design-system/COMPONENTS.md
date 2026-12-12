@@ -19,7 +19,7 @@
 | --- | --- |
 | **Criar** (não existem) | `card`, `badge`, `progress`, `skeleton`, `switch`, `separator`, `avatar`, `drawer`, `toggle-group`, `accordion` (se necessário) |
 | **Mover** para `game/` | `HexagonRank`, `LevelUpOverlay`, `reorder-button` |
-| **Unificar** | `toast` + `toaster` + `sonner` → **só Sonner** (remover Radix toast e `use-toast`) |
+| **Unificar na limpeza final** | `toast` + `toaster` + `sonner` → **só Sonner**. A T3 usa Sonner no código novo e preserva os consumidores de Radix e `use-toast`. |
 | **Substituir** | classe CSS `fantasy-card` (e as 27 composições de card locais) → `Card` |
 | **Substituir** | 4 steppers numéricos (`DietPlanDialog`, `FoodDialog`, `AddExerciseDialog`, `TrainingPlanDialog`) → `NumberStepper` |
 | **Substituir** | 3 implementações de filtro (`DailyMissionFilters`, `MissionFilterBands`, `AreaMissionsView`) → `FilterChips` / `SegmentedControl` |
@@ -39,10 +39,10 @@ Variantes: `default` (primária, preenchida), `secondary` (neutra), `outline`, `
 Altura 44, `rounded-lg`, borda `input`, foco `ring`. Sempre dentro de `FormField`. Proibido `<input>`/`<select>` nativo estilizado à mão.
 
 ### FormField
-`label` (acima, `text-sm font-semibold`) + controle + `hint` (opcional, `muted-foreground`) + `error` (texto `destructive` com ícone, não só borda vermelha). Se o projeto já usa `react-hook-form` + `zod`, use o `Form` do shadcn por baixo; **verifique antes** o que os formulários atuais usam e padronize no que for maioria. Obrigatoriedade: marque o opcional ("Opcional"), não o obrigatório.
+`label` (acima, `text-sm font-semibold`) + controle + `hint` (opcional, `muted-foreground`) + `error` (texto `destructive` com ícone, não só borda vermelha). Se o projeto já usa `react-hook-form` + `zod`, use o `Form` do shadcn por baixo; **verifique antes** o que os formulários atuais usam e padronize no que for maioria. Use a função filha de `FormField` para repassar os atributos de rotulagem, ajuda e erro ao controle. Marque campos opcionais com “(opcional)”.
 
 ### Card
-`Card`, `CardHeader`, `CardTitle`, `CardContent`, `CardFooter`. `bg-card border border-border rounded-2xl`, padding `p-4 md:p-5`. Variante `interactive` (cartão inteiro clicável: `hover:bg-muted/60`, foco visível, `<a>`/`<button>` semântico). Sem borda colorida, sem sombra.
+`Card`, `CardHeader`, `CardTitle`, `CardContent`, `CardFooter`. `bg-card border border-border rounded-2xl`, padding `p-4 md:p-5`. Variante `interactive` com `asChild` para um `<a>`/`<button>` semântico, com `hover:bg-muted/60` e foco visível. Sem borda colorida, sem sombra.
 
 ### Badge
 Variantes: `neutral`, `success`, `warning`, `destructive`, `primary`. Sempre com ícone ou texto curto; `rounded-full`, `text-xs`. Para área/raridade/dificuldade use os componentes de `game/`, não `Badge` colorido à mão.
@@ -87,11 +87,11 @@ Skeleton replica o formato do conteúdo. Toast: confirmação curta de ação (�
 | `Sidebar`, `BottomNav` | Lêem a **mesma** definição de navegação (`lib/navModules.ts`). Mobile ≤ 5 destinos |
 | `PageHeader` | `title`, `description?`, `backTo?`, `actions?`. Um por página. Não repita o título no corpo |
 | `PageSection` | Título de seção + conteúdo + ação opcional |
-| `PageState` | Orquestra `loading` (Skeleton) / `error` (retry) / `empty` (`EmptyState`) / conteúdo |
+| `PageState` | Recebe `state` explícito (`loading`, `error`, `empty`, `content`). Em `error`, aceita conteúdo existente junto do aviso de falha de atualização. |
 | `EmptyState` | Ilustração/ícone + frase útil + **uma** ação ("Criar a primeira missão") |
 | `ErrorState` | O que falhou + como resolver + "Tentar novamente". Sem pedido de desculpas |
 | `ResponsiveDialog` | Ver acima |
-| `NumberStepper` | −, valor, +; props: `min`, `max`, `step`, `unit`, `label` |
+| `NumberStepper` | −, valor, +; `value` e `onChange` controlados pela página, com `min`, `max`, `step`, `unit` e `label` |
 
 ## Padrões de composição
 
