@@ -346,14 +346,6 @@
     "valor-arbitrario": 1,
     "caixa-alta": 1
   },
-  "src/pages/Ranking.tsx": {
-    "cor-tailwind-paleta": 11,
-    "valor-arbitrario": 13,
-    "gradiente": 4,
-    "glow-sombra": 11,
-    "cor-literal": 2,
-    "caixa-alta": 4
-  },
   "src/pages/Resources.tsx": {
     "blur": 1,
     "caixa-alta": 1

@@ -77,7 +77,7 @@ Skeleton replica o formato do conteúdo. Toast: confirmação curta de ação (�
 | `RewardChip` | "+500 XP", "+20 fragmentos" | `primary` suave (`primary/12%`) + ícone; moedas distinguem-se pelo ícone |
 | `BossHealthBar` | Vida do chefão | `destructive` só aqui, + valor numérico |
 | `Celebration` | Ganho de XP, conclusão, level-up, vitória | Único componente de celebração; respeita reduced-motion |
-| `StatTile` | Número + rótulo (ex.: "Ativas 2") | Substitui contadores soltos |
+| `StatTile` | Número + rótulo (ex.: "Ativas 2") | `compact` para resumos em uma linha. Aceita valor indisponível com rótulo acessível. |
 
 ## Layout (`layout/`)
 

@@ -1,11 +1,24 @@
 import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
-export function StatTile({ label, value }: { label: string; value: number }) {
+interface StatTileProps {
+  label: string;
+  value: number | null;
+  compact?: boolean;
+  unavailableLabel?: string;
+}
+
+export function StatTile({ label, value, compact = false, unavailableLabel }: StatTileProps) {
   return (
-    <Card>
+    <Card className={compact ? 'p-2 md:p-3' : undefined}>
       <dl>
-        <dt className="text-sm text-muted-foreground">{label}</dt>
-        <dd className="text-3xl font-extrabold tabular-nums">{value.toLocaleString('pt-BR')}</dd>
+        <dt className={cn('text-muted-foreground', compact ? 'text-xs font-semibold' : 'text-sm')}>{label}</dt>
+        <dd
+          aria-label={value === null ? unavailableLabel : undefined}
+          className={cn('tabular-nums', compact ? 'text-base font-bold leading-tight md:text-lg' : 'text-3xl font-extrabold')}
+        >
+          {value?.toLocaleString('pt-BR') ?? '—'}
+        </dd>
       </dl>
     </Card>
   );

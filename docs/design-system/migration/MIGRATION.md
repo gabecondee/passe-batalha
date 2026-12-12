@@ -90,7 +90,8 @@ Legenda: ⬜ não iniciado · 🟨 em andamento · ✅ pronto
 | Habilidades | 🟨 | | Capturas autenticadas pendentes | Lista com filtro por área, criação visível e confirmação de exclusão. O botão “Ver progresso por área” abre o radar antes dos filtros e preserva a seleção ao fechar. Tela e componentes migrados com 0 violações. Lista, formulário e abertura do radar conferidos no Edge com dados simulados em 375, 768 e 1280 px, em claro e escuro. Pendentes: carregamento e erro próprios da consulta de habilidades, ajuste visual e acessível do radar compartilhado e reorganização da ajuda (nível B). `validate` bloqueado pelo lint preexistente no Supabase. |
 | Conquistas | ⬜ | | | |
 | Loja | ⬜ | | | |
-| Ranking / Perfil / Inventário | ⬜ | | | |
+| Ranking | 🟨 | | Capturas autenticadas pendentes | Ranking migrado com classificação por XP acumulado, sem seletor de período. A lista identifica a linha “Você” e preserva os resultados anteriores se a atualização falhar. Carregamento, vazio e erro cobertos por testes. O resumo usa três indicadores compactos em uma linha, conferidos no Edge nos dois temas e nas três larguras com valor de nove dígitos e posição indisponível. No Edge com dados simulados, a falha com lista anterior passou pelas checagens de largura, foco por teclado, nova tentativa e alvo de 44 px em 375, 768 e 1280 px, nos dois temas. Zero violações nos arquivos migrados, 45 a menos no baseline, TypeScript, lint dos arquivos alterados, 285 testes e build aprovados. Pendem a conferência com sessão autenticada, as capturas antes/depois e o lint preexistente do Supabase. A proposta B de consolidar a posição pessoal no resumo segue pendente. |
+| Perfil / Inventário | ⬜ | | | |
 | Agenda | ⬜ | | | |
 | Treino | ⬜ | | | |
 | Dieta | ⬜ | | | |
