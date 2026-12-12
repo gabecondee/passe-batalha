@@ -77,10 +77,10 @@ function open(path: string) {
   );
 }
 
-it('opens a full page from the area list, completes the action and returns to the area', async () => {
+it('opens a full page from the filtered list, completes the action and restores the area filter', async () => {
   const consoleError = vi.spyOn(console, 'error');
   open('/missions');
-  fireEvent.click(screen.getByRole('link', { name: /mental/i }));
+  fireEvent.click(screen.getByRole('button', { name: 'Mental' }));
   fireEvent.click(screen.getByRole('link', { name: 'Ver missão: Aprender inglês' }));
   expect(screen.getByRole('heading', { level: 1, name: mission.name })).toBeVisible();
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -101,7 +101,8 @@ it('opens a full page from the area list, completes the action and returns to th
   expect(step).toBeDisabled();
 
   fireEvent.click(screen.getByRole('link', { name: 'Voltar para Missões' }));
-  expect(screen.getByRole('heading', { name: 'Área Mental' })).toBeVisible();
+  expect(screen.getByRole('heading', { name: 'Missões' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Mental', pressed: true })).toBeVisible();
   expect(consoleError.mock.calls.some(([message]) =>
     typeof message === 'string' && message.includes('Encountered two children with the same key'),
   )).toBe(false);
@@ -133,7 +134,7 @@ it('asks for confirmation before deleting a mission and keeps it when cancelled'
   fireEvent.click(remove);
   fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }));
   expect(mocks.remove).toHaveBeenCalledExactlyOnceWith(mission.id);
-  expect(await screen.findByText(/Nenhuma missão.*nesta área/)).toBeVisible();
+  expect(await screen.findByText('Você ainda não tem missões')).toBeVisible();
 });
 
 it('distinguishes loading from a mission that is unavailable', () => {
@@ -145,6 +146,27 @@ it('distinguishes loading from a mission that is unavailable', () => {
   open('/missions/unknown');
   expect(screen.getByRole('heading', { name: 'Missão não encontrada' })).toBeVisible();
   expect(screen.getByRole('link', { name: 'Voltar para Missões' })).toHaveAttribute('href', '/missions');
+});
+
+it('keeps a filtered list separate from loading and refresh errors', () => {
+  const refreshMissions = vi.fn();
+  mocks.game.mockReturnValue({ missions: [], missionsLoading: true, refreshMissions });
+  open('/missions?area=mental');
+  expect(screen.getByRole('status')).toHaveTextContent('Carregando missões');
+  expect(screen.queryByText('Nenhuma missão neste recorte')).not.toBeInTheDocument();
+
+  cleanup();
+  mocks.game.mockReturnValue({ missions: [mission], missionsLoading: false, missionsError: 'Erro', refreshMissions });
+  open('/missions?area=mental');
+  expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível carregar as missões');
+  expect(screen.getByRole('tab', { name: 'Ativas 1', selected: true })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Ver missão: Aprender inglês' })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+  expect(refreshMissions).toHaveBeenCalledOnce();
+
+  fireEvent.mouseDown(screen.getByRole('tab', { name: 'Concluídas 0' }), { button: 0 });
+  expect(screen.queryByRole('link', { name: 'Ver missão: Aprender inglês' })).not.toBeInTheDocument();
+  expect(screen.queryByText('Nenhuma missão neste recorte')).not.toBeInTheDocument();
 });
 
 it('shows completed and missed dates in their months without marking days off or future dates as missed', () => {

@@ -12,8 +12,11 @@ export const DrawerClose = DrawerPrimitive.Close;
 export const DrawerTitle = DrawerPrimitive.Title;
 export const DrawerDescription = DrawerPrimitive.Description;
 
-export const DrawerContent = forwardRef<ElementRef<typeof DrawerPrimitive.Content>, ComponentPropsWithoutRef<typeof DrawerPrimitive.Content>>(
-  ({ className, children, ...props }, ref) => (
+export const DrawerContent = forwardRef<
+  ElementRef<typeof DrawerPrimitive.Content>,
+  ComponentPropsWithoutRef<typeof DrawerPrimitive.Content> & { closeDisabled?: boolean }
+>(
+  ({ className, children, closeDisabled, ...props }, ref) => (
     <DrawerPrimitive.Portal>
       <DrawerPrimitive.Overlay className="fixed inset-0 z-50 bg-background/80 motion-reduce:animate-none motion-reduce:transition-none" />
       <DrawerPrimitive.Content ref={ref} {...props} className={cn(
@@ -22,7 +25,7 @@ export const DrawerContent = forwardRef<ElementRef<typeof DrawerPrimitive.Conten
       )}>
         <DrawerPrimitive.Handle className="mx-auto mb-3 shrink-0 data-[vaul-handle]:bg-muted-foreground" />
         <DrawerPrimitive.Close asChild>
-          <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-2" aria-label="Fechar">
+          <Button type="button" variant="ghost" size="icon" className="absolute right-2 top-2" aria-label="Fechar" disabled={closeDisabled}>
             <X aria-hidden="true" />
           </Button>
         </DrawerPrimitive.Close>

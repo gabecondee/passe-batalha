@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
+import { useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
@@ -24,10 +24,17 @@ interface ResponsiveDialogProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   closeLabel?: string;
+  closeDisabled?: boolean;
+  scrollBody?: boolean;
+  feedback?: ReactNode;
 }
 
-export function ResponsiveDialog({ title, description, trigger, children, actions, open, onOpenChange, closeLabel = 'Fechar' }: ResponsiveDialogProps) {
+export function ResponsiveDialog({
+  title, description, trigger, children, actions, open, onOpenChange,
+  closeLabel = 'Fechar', closeDisabled = false, scrollBody = false, feedback,
+}: ResponsiveDialogProps) {
   const desktop = useSyncExternalStore(subscribe, isDesktop, () => false);
+  const heading = useRef<HTMLDivElement>(null);
   const [presentation, setPresentation] = useState<'dialog' | 'drawer' | null>(null);
   const isOpen = open ?? presentation !== null;
   const useDialog = isOpen && presentation ? presentation === 'dialog' : desktop;
@@ -39,21 +46,33 @@ export function ResponsiveDialog({ title, description, trigger, children, action
   const Close = useDialog ? DialogClose : DrawerClose;
 
   function handleOpenChange(open: boolean) {
+    if (!open && closeDisabled) return;
     setPresentation(open ? (desktop ? 'dialog' : 'drawer') : null);
     onOpenChange?.(open);
   }
 
   return (
-    <Root open={isOpen} onOpenChange={handleOpenChange}>
+    <Root open={isOpen} onOpenChange={handleOpenChange} {...(!useDialog && { dismissible: !closeDisabled })}>
       <Trigger asChild>{trigger}</Trigger>
-      <Content {...(description ? {} : { 'aria-describedby': undefined })}>
-        <div className="space-y-2 pr-12">
+      <Content
+        {...(description ? {} : { 'aria-describedby': undefined })}
+        closeDisabled={closeDisabled}
+        className={scrollBody ? 'flex min-h-0 flex-col gap-0 overflow-hidden' : undefined}
+        onOpenAutoFocus={scrollBody && !useDialog ? event => {
+          event.preventDefault();
+          heading.current?.focus();
+        } : undefined}
+      >
+        <div ref={heading} tabIndex={scrollBody && !useDialog ? -1 : undefined} className="shrink-0 space-y-2 pr-12">
           <Title className="text-lg font-bold">{title}</Title>
           {description && <Description className="text-sm text-muted-foreground">{description}</Description>}
         </div>
-        <div className="py-3">{children}</div>
-        <footer className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-border bg-card py-3">
-          <Close asChild><Button type="button" variant="ghost">{closeLabel}</Button></Close>
+        <div className={scrollBody ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 py-3' : 'py-3'}>{children}</div>
+        <footer className={scrollBody
+          ? 'flex shrink-0 flex-wrap justify-end gap-2 border-t border-border bg-card pt-3'
+          : 'sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-border bg-card py-3'}>
+          {feedback}
+          <Close asChild><Button type="button" variant="ghost" disabled={closeDisabled}>{closeLabel}</Button></Close>
           {actions}
         </footer>
       </Content>

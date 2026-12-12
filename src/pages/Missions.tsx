@@ -1,224 +1,176 @@
-import { useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Info, Plus } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { DifficultyPips } from '@/components/game/DifficultyPips';
+import { FilterChips } from '@/components/layout/FilterChips';
 import { MainLayout } from '@/components/layout/MainLayout';
-
-import { AreaMissionsView } from '@/components/missions/AreaMissionsView';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { PageState } from '@/components/layout/PageState';
+import { ResponsiveDialog } from '@/components/layout/ResponsiveDialog';
+import { CreateMissionDialog } from '@/components/missions/CreateMissionDialog';
+import { MissionListRow } from '@/components/missions/MissionListRow';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useGame } from '@/contexts/GameContext';
-import { AREA_CONFIG, AREA_IDS as AREAS } from '@/lib/areaConfig';
-import { isMissionActive } from '@/lib/missionStatus';
-import {
-  Crosshair,
+import { AREA_CONFIG, AREA_IDS } from '@/lib/areaConfig';
+import { MISSION_DIFFICULTIES } from '@/lib/missionDifficultyConfig';
+import { getMissionState, isMissionActive, MISSION_ACTIVE_LIMITS, type MissionViewState } from '@/lib/missionStatus';
 
-  TrendingUp,
-  Network,
-  Lightbulb,
-  Skull,
-  Mountain,
-  Star,
-  Leaf,
-  Gem,
-  ChevronRight,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
+const AREA_OPTIONS = [
+  { value: 'all', label: 'Todas' },
+  ...AREA_IDS.map(area => ({ value: area, label: AREA_CONFIG[area].label })),
+] as const;
 
-type Diff = {
-  level: number;
-  label: string;
-  description: string;
-  limit: number | null;
-  icon: typeof Skull;
-  color: string;
-  glow: string;
-  border: string;
-};
-
-const DIFFICULTIES: Diff[] = [
-  { level: 5, label: 'INSANA',      description: 'Confrontam diretamente seus hábitos atuais',     limit: 1,    icon: Skull,    color: 'text-red-500',     glow: 'shadow-[0_0_24px_-6px_hsl(0_85%_55%/0.6)]',     border: 'border-red-500/40' },
-  { level: 4, label: 'DIFÍCIL',     description: 'Oferecem bastante resistência mental',           limit: 2,    icon: Mountain, color: 'text-orange-500',  glow: 'shadow-[0_0_24px_-6px_hsl(25_95%_55%/0.55)]',   border: 'border-orange-500/40' },
-  { level: 3, label: 'MÉDIA',       description: 'Necessitam de mais esforço conscientemente',     limit: 4,    icon: Star,     color: 'text-yellow-400',  glow: 'shadow-[0_0_24px_-6px_hsl(48_95%_55%/0.55)]',   border: 'border-yellow-400/40' },
-  { level: 2, label: 'FÁCIL',       description: 'Exigem pouco esforço mental do jogador',         limit: 6,    icon: Leaf,     color: 'text-emerald-400', glow: 'shadow-[0_0_24px_-6px_hsl(152_70%_45%/0.5)]',   border: 'border-emerald-400/40' },
-  { level: 1, label: 'MUITO FÁCIL', description: 'Tarefas mais simples que são feitas sem nenhum esforço', limit: null, icon: Gem, color: 'text-cyan-400', glow: 'shadow-[0_0_24px_-6px_hsl(190_95%_55%/0.5)]', border: 'border-cyan-400/40' },
+const STATUS_OPTIONS: readonly { value: 'all' | MissionViewState; label: string }[] = [
+  { value: 'active', label: 'Ativas' },
+  { value: 'all', label: 'Todas' },
+  { value: 'completed', label: 'Concluídas' },
+  { value: 'failed', label: 'Fracassadas' },
 ];
 
-function Hexagon({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div
-      className={cn('relative w-16 h-16 flex items-center justify-center', className)}
-      style={{ clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)' }}
-    >
-      {children}
-    </div>
-  );
-}
-
 export default function Missions() {
-  const [searchParams] = useSearchParams();
-  const selectedArea = AREAS.find(area => area === searchParams.get('area'));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const area = AREA_IDS.find(value => value === searchParams.get('area'));
+  const [status, setStatus] = useState<(typeof STATUS_OPTIONS)[number]['value']>('active');
+  const { missions, createMission, editMission, deleteMission, missionsLoading, missionsError, refreshMissions } = useGame();
+  const now = new Date();
+  const mainMissions = missions.filter(mission => mission.type === 'main' || !mission.type);
+  const areaMissions = mainMissions
+    .filter(mission => !area || mission.attribute === area)
+    .map(mission => ({ mission, state: getMissionState(mission, now) }));
+  const visibleMissions = status === 'all' ? areaMissions : areaMissions.filter(item => item.state === status);
+  const counts = { all: areaMissions.length, active: 0, completed: 0, failed: 0 };
+  for (const { state } of areaMissions) counts[state]++;
+  const showCounts = !missionsLoading && (!missionsError || missions.length > 0);
 
-  const { missions, createMission, editMission, deleteMission,
-    missionsLoading, missionsError, refreshMissions } = useGame();
-  const loadNotice = missionsError
-    ? <div role="alert" className="m-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400">
-        {missionsError} <button onClick={() => void refreshMissions()} className="underline">Tentar novamente</button>
-      </div>
-    : missionsLoading ? <p role="status" className="p-4 text-sm text-muted-foreground">Carregando missões...</p> : null;
+  const activeByDifficulty: Record<number, number> = {};
+  for (const mission of missions) {
+    if (isMissionActive(mission, now)) {
+      activeByDifficulty[mission.difficulty] = (activeByDifficulty[mission.difficulty] ?? 0) + 1;
+    }
+  }
 
-  const activeByDifficulty = useMemo(() => {
-    const map: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-    missions.forEach(m => {
-      if (isMissionActive(m)) map[m.difficulty] = (map[m.difficulty] || 0) + 1;
-    });
-    return map;
-  }, [missions]);
+  const list = (
+    <ul className="space-y-3" aria-label="Lista de missões">
+      {visibleMissions.map(({ mission, state }) => (
+        <MissionListRow key={mission.id} mission={mission} state={state} onEdit={editMission} onDelete={deleteMission} />
+      ))}
+    </ul>
+  );
+  const hasMissions = mainMissions.length > 0;
 
-  const activeByArea = useMemo(() => {
-    const map: Record<string, number> = {};
-    missions.forEach(m => {
-      if (isMissionActive(m)) map[m.attribute] = (map[m.attribute] || 0) + 1;
-    });
-    return map;
-  }, [missions]);
-
-  if (selectedArea) {
-    return (
-      <MainLayout>
-        {loadNotice}
-        <AreaMissionsView
-          key={selectedArea}
-          attribute={selectedArea}
-          missions={missions}
-          onCreate={createMission}
-          onEdit={editMission}
-          onDelete={deleteMission}
-        />
-      </MainLayout>
-    );
+  function clearFilters() {
+    setStatus('all');
+    if (area) {
+      setSearchParams(previous => {
+        const next = new URLSearchParams(previous);
+        next.delete('area');
+        return next;
+      });
+    }
   }
 
   return (
     <MainLayout>
-      {loadNotice}
-      <div className="max-w-2xl mx-auto space-y-6 pb-8">
-        {/* Title */}
-        <div className="text-center pt-2">
-          <div className="flex items-center justify-center gap-3">
-            <Crosshair
-              className="w-7 h-7"
-              style={{ color: '#f59e0b', filter: 'drop-shadow(0 0 10px rgba(245,158,11,0.55))' }}
+      <div className="mx-auto max-w-3xl space-y-6 pb-16 md:pb-0">
+        <PageHeader
+          title="Missões"
+          actions={
+            <CreateMissionDialog
+              key={area ?? 'all'}
+              defaultAttribute={area}
+              onCreate={createMission}
+              customTrigger={
+                <Button type="button" size="lg" className="fixed inset-x-4 bottom-16 z-40 mb-[env(safe-area-inset-bottom)] md:static md:mb-0 md:h-11">
+                  <Plus aria-hidden="true" /> Criar missão
+                </Button>
+              }
             />
-            <h1
-              className="font-display text-3xl md:text-4xl tracking-[0.18em] font-bold"
-              style={{
-                background: 'linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-              }}
-            >
-              MISSÕES
-            </h1>
-          </div>
-          <p className="text-sm text-muted-foreground mt-2 px-6">
-            Crie e complete missões para ganhar XP e evoluir sua árvore de habilidades.
-          </p>
-        </div>
+          }
+        />
 
-
-        {/* QUADRO DE MISSÕES */}
-        <section className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur p-5 md:p-6 space-y-4">
-          <header className="flex items-start gap-3">
-            <TrendingUp className="w-6 h-6 text-orange-400 mt-1" />
-            <div>
-              <h2 className="font-display text-lg md:text-xl tracking-wider">QUADRO DE MISSÕES</h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                Crie suas missões com sabedoria, pois a quantidade<br className="hidden sm:block" /> é limitada pela dificuldade escolhida.
-              </p>
-            </div>
-          </header>
-
-          <div className="space-y-3">
-            {DIFFICULTIES.map(d => {
-              const Icon = d.icon;
-              const used = activeByDifficulty[d.level] ?? 0;
+        <ResponsiveDialog
+          title="Limites de missões"
+          description="O limite de missões ativas vale para todas as áreas."
+          trigger={
+            <Button type="button" variant="outline" disabled={missionsLoading || (!!missionsError && missions.length === 0)}>
+              <Info aria-hidden="true" /> Ver limites de missões
+            </Button>
+          }
+        >
+          <ul className="space-y-3">
+            {MISSION_DIFFICULTIES.map(({ level, description }) => {
+              const used = activeByDifficulty[level] ?? 0;
+              const limit = MISSION_ACTIVE_LIMITS[level];
               return (
-                <div
-                  key={d.level}
-                  className={cn(
-                    'rounded-xl border bg-background/40 p-3 flex items-center gap-3',
-                    d.border,
-                    d.glow,
-                  )}
-                >
-                  <Hexagon className={cn('shrink-0', d.color)}>
-                    <div className={cn('absolute inset-0 bg-current opacity-10')} />
-                    <div className={cn('absolute inset-[2px]')} style={{ clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)', background: 'hsl(var(--background))' }} />
-                    <Icon className={cn('w-7 h-7 relative', d.color)} strokeWidth={2} />
-                  </Hexagon>
-
-                  <div className="flex-1 min-w-0">
-                    <div className={cn('font-display tracking-wider text-base', d.color)}>{d.label}</div>
-                    <div className="text-xs text-muted-foreground leading-snug mt-0.5">{d.description}</div>
+                <li key={level} className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-1">
+                    <DifficultyPips level={level} />
+                    <p className="text-sm text-muted-foreground">{description}</p>
                   </div>
-
-                  <div className="shrink-0 pl-3 border-l border-border/60 text-right">
-                    <div className="font-display text-xl">
-                      <span className="text-foreground">{used}</span>
-                      <span className="text-muted-foreground"> / </span>
-                      <span className={d.color}>{d.limit === null ? '∞' : d.limit}</span>
-                    </div>
-                  </div>
-                </div>
+                  <p className="text-sm font-semibold tabular-nums">
+                    {limit === null ? `${used} · sem limite` : `${used} / ${limit}`}
+                  </p>
+                </li>
               );
             })}
-          </div>
-        </section>
+          </ul>
+        </ResponsiveDialog>
 
-        {/* ÁREAS DE DESENVOLVIMENTO */}
-        <section className="rounded-2xl border border-border/60 bg-card/40 backdrop-blur p-5 md:p-6 space-y-4">
-          <header className="flex items-center gap-3">
-            <Network className="w-6 h-6 text-orange-400" />
-            <h2 className="font-display text-lg md:text-xl tracking-wider">ÁREAS DE DESENVOLVIMENTO</h2>
-          </header>
+        <Tabs value={status} onValueChange={value => {
+          const option = STATUS_OPTIONS.find(item => item.value === value);
+          if (option) setStatus(option.value);
+        }} className="space-y-3">
+          <TabsList aria-label="Situação das missões" className="grid h-auto w-full grid-cols-4 gap-1 rounded-lg">
+            {STATUS_OPTIONS.map(({ value, label }) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="min-h-11 min-w-0 flex-col gap-1 whitespace-normal rounded-lg px-1 py-2 text-xs hover:text-foreground data-[state=active]:bg-card data-[state=active]:shadow-none motion-reduce:transition-none sm:flex-row sm:gap-2 sm:text-sm"
+              >
+                <span>{label}</span>
+                {showCounts && <Badge className="bg-background py-0 tabular-nums">{counts[value]}</Badge>}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <FilterChips
+            label="Filtrar missões por área"
+            options={AREA_OPTIONS}
+            value={[area ?? 'all']}
+            onChange={selection => {
+              const selected = selection.at(-1);
+              setSearchParams(previous => {
+                const next = new URLSearchParams(previous);
+                if (selected && selected !== 'all') next.set('area', selected);
+                else next.delete('area');
+                return next;
+              });
+            }}
+          />
 
-          <div className="space-y-3">
-            {AREAS.map(area => {
-              const cfg = AREA_CONFIG[area];
-              const Icon = cfg.icon;
-              const count = activeByArea[area] ?? 0;
-              return (
-                <Link
-                  key={area}
-                  to={`/missions?area=${area}`}
-                  className={cn(
-                    'w-full flex items-center gap-3 p-3 rounded-xl border bg-background/30 hover:bg-background/50 transition-all text-left',
-                    'border-border/60 hover:border-primary/40',
-                  )}
-                >
-                  <div className={cn('w-12 h-12 rounded-lg flex items-center justify-center border', cfg.bg, cfg.border)}>
-                    <Icon className={cn('w-6 h-6', cfg.color)} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-semibold text-foreground">{cfg.label}</div>
-                    <div className="text-xs text-muted-foreground mt-0.5">
-                      Missões em andamento: <span className="text-orange-400 font-semibold">{count}</span>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
-                </Link>
-              );
-            })}
-          </div>
-
-          {/* DICA */}
-          <div className="flex items-start gap-3 p-3 rounded-xl border border-border/60 bg-background/30">
-            <div className="w-10 h-10 rounded-full border border-border/60 flex items-center justify-center shrink-0">
-              <Lightbulb className="w-5 h-5 text-orange-400" />
-            </div>
-            <p className="text-xs md:text-sm leading-snug pt-1">
-              <span className="text-orange-400 font-semibold">DICA: </span>
-              <span className="text-muted-foreground">As missões são o combustível que impulsiona sua evolução em todas as áreas.</span>
-            </p>
-          </div>
-        </section>
+          {STATUS_OPTIONS.map(({ value }) => (
+            <TabsContent key={value} value={value}>
+              {value === status && (missionsError ? (
+                <PageState state="error" title="Não foi possível carregar as missões"
+                  onRetry={() => void refreshMissions()}>
+                  {visibleMissions.length > 0 && list}
+                </PageState>
+              ) : missionsLoading ? (
+                <PageState state="loading" label="Carregando missões" />
+              ) : visibleMissions.length === 0 ? (
+                <PageState
+                  state="empty"
+                  title={hasMissions ? 'Nenhuma missão neste recorte' : 'Você ainda não tem missões'}
+                  description={hasMissions ? 'Troque os filtros para ver outras missões.' : 'Use “Criar missão” para definir seu primeiro objetivo.'}
+                  action={hasMissions ? <Button type="button" variant="outline" onClick={clearFilters}>Ver todas as missões</Button> : undefined}
+                />
+              ) : (
+                <PageState state="content">{list}</PageState>
+              ))}
+            </TabsContent>
+          ))}
+        </Tabs>
       </div>
     </MainLayout>
   );

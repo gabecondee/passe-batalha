@@ -151,14 +151,6 @@
     "valor-arbitrario": 1,
     "caixa-alta": 1
   },
-  "src/components/missions/AreaMissionsView.tsx": {
-    "cor-tailwind-paleta": 19,
-    "valor-arbitrario": 4,
-    "blur": 3,
-    "cor-literal": 4,
-    "glow-sombra": 2,
-    "caixa-alta": 3
-  },
   "src/components/missions/MissionFilterBands.tsx": {
     "caixa-alta": 2,
     "valor-arbitrario": 2
@@ -370,15 +362,6 @@
     "gradiente": 3,
     "glow-sombra": 3,
     "blur": 2
-  },
-  "src/pages/Missions.tsx": {
-    "cor-tailwind-paleta": 11,
-    "valor-arbitrario": 6,
-    "glow-sombra": 6,
-    "cor-literal": 2,
-    "gradiente": 1,
-    "blur": 2,
-    "caixa-alta": 3
   },
   "src/pages/Privacy.tsx": {
     "cor-literal": 3,

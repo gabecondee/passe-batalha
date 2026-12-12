@@ -1,28 +1,106 @@
-import { format, isValid } from 'date-fns';
+import { differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
+import { Pencil, Trash2, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { getAreaConfig } from '@/lib/areaConfig';
+import { AreaBadge } from '@/components/game/AreaBadge';
 import { DifficultyPips } from '@/components/game/DifficultyPips';
-import { parseMissionDate } from '@/lib/missionRewards';
-import { cn } from '@/lib/utils';
-import type { Mission, WeekDay } from '@/types/game';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Card, CardTitle } from '@/components/ui/card';
+import type { MissionViewState } from '@/lib/missionStatus';
+import type { EditMissionData } from '@/services/missionPersistence';
+import type { Mission } from '@/types/game';
+import { CreateMissionDialog } from './CreateMissionDialog';
 
-const WEEK_DAYS: { id: WeekDay; label: string }[] = [
-  { id: 'seg', label: 'Seg' }, { id: 'ter', label: 'Ter' }, { id: 'qua', label: 'Qua' },
-  { id: 'qui', label: 'Qui' }, { id: 'sex', label: 'Sex' }, { id: 'sab', label: 'Sáb' }, { id: 'dom', label: 'Dom' },
-];
-export function MissionListRow({ mission, statusLabel }: { mission: Mission; statusLabel?: string }) {
-  const area = getAreaConfig(mission.attribute);
-  const deadline = mission.deadline ? parseMissionDate(mission.deadline) : null;
-  const frequency = mission.weekDays?.length ? WEEK_DAYS.filter(day => mission.weekDays?.includes(day.id)).map(day => day.label).join(', ') : 'Todos os dias';
-  return <li className="border-t border-border/50">
-    <Link to={`/missions/${encodeURIComponent(mission.id)}`} aria-label={`Ver missão: ${mission.name}`} className="flex min-h-14 min-w-0 items-center gap-2 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      <span aria-hidden="true" className={cn('grid size-7 shrink-0 place-items-center rounded-lg', area.tileBg, area.color)}><area.icon className="size-4" /></span>
-      <span className="sr-only">Área {area.label}</span>
-      <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{mission.name}</p><p className="truncate text-xs text-muted-foreground">{frequency} · {deadline && isValid(deadline) ? `Até ${format(deadline, 'dd/MM/yyyy')}` : 'Sem prazo'}</p></div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        {statusLabel && <span className="text-xs text-muted-foreground">{statusLabel}</span>}
-        <DifficultyPips level={mission.difficulty} />
-      </div>
-    </Link>
-  </li>;
+const STATUS = {
+  active: { label: 'Ativa', variant: 'neutral' },
+  completed: { label: 'Concluída', variant: 'success' },
+  failed: { label: 'Fracassada', variant: 'destructive' },
+} as const;
+
+interface MissionListRowProps {
+  mission: Mission;
+  state: MissionViewState;
+  onEdit: (original: Mission, data: EditMissionData) => Promise<boolean>;
+  onDelete: (id: string) => Promise<boolean>;
+}
+
+function deadlineLabel(mission: Mission, state: MissionViewState) {
+  if (!mission.deadline) return state === 'active' ? 'Sem prazo' : null;
+  const deadline = parseISO(mission.deadline);
+  if (!isValid(deadline)) return null;
+  if (state !== 'active') return `${STATUS[state].label} em ${format(deadline, 'dd/MM')}`;
+
+  const days = differenceInCalendarDays(deadline, new Date());
+  if (days <= 0) return 'Expira hoje';
+  return days === 1 ? 'Expira em 1 dia' : `Expira em ${days} dias`;
+}
+
+export function MissionListRow({ mission, state, onEdit, onDelete }: MissionListRowProps) {
+  const { label, variant } = STATUS[state];
+  const description = mission.description.trim();
+  const showDescription = description
+    && description.toLocaleLowerCase('pt-BR') !== mission.name.trim().toLocaleLowerCase('pt-BR');
+  const deadline = deadlineLabel(mission, state);
+
+  return (
+    <li>
+      <Card className="relative flex flex-wrap items-start gap-3 hover:bg-muted/60">
+        <Link
+          to={`/missions/${encodeURIComponent(mission.id)}`}
+          aria-label={`Ver missão: ${mission.name}`}
+          className="absolute inset-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        />
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <AreaBadge area={mission.attribute} />
+            <Badge variant={variant}>{label}</Badge>
+          </div>
+          <CardTitle className="break-words">{mission.name}</CardTitle>
+          {showDescription && <p className="break-words text-sm text-muted-foreground">{description}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <DifficultyPips level={mission.difficulty} />
+            {deadline && <span className="text-sm text-muted-foreground">{deadline}</span>}
+            <span className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums text-primary-text">
+              <Zap aria-hidden="true" className="size-4" /> +{mission.xpReward.toLocaleString('pt-BR')} XP
+            </span>
+          </div>
+        </div>
+        <div className="relative flex items-center">
+          {state === 'active' && (
+            <CreateMissionDialog edit={{ mission, onSave: onEdit }} customTrigger={
+              <Button type="button" variant="ghost" size="icon" aria-label={`Editar missão: ${mission.name}`}>
+                <Pencil aria-hidden="true" />
+              </Button>
+            } />
+          )}
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button type="button" variant="ghost" size="icon" aria-label={`Excluir missão: ${mission.name}`}>
+                <Trash2 aria-hidden="true" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent className="w-full max-w-sm rounded-2xl bg-card shadow-overlay motion-reduce:animate-none">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Excluir missão?</AlertDialogTitle>
+                <AlertDialogDescription className="break-words">
+                  A missão <strong className="font-semibold text-foreground">“{mission.name}”</strong> será excluída permanentemente.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="mt-0">Cancelar</AlertDialogCancel>
+                <AlertDialogAction className={buttonVariants({ variant: 'destructive' })}
+                  onClick={() => void onDelete(mission.id)}>
+                  Excluir
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      </Card>
+    </li>
+  );
 }
