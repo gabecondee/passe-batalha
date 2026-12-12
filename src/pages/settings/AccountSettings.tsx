@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { DoorOpen, Monitor, LogOut, Calendar } from 'lucide-react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { SettingsHeader } from '@/components/settings/SettingsHeader';
@@ -7,24 +6,10 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
-import { toast } from 'sonner';
+import { useSignOut } from '@/hooks/useSignOut';
 
 export default function AccountSettings() {
-  const navigate = useNavigate();
-
-  const signOut = async () => {
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-    } catch (error) {
-      console.error('Erro ao encerrar sessão:', error);
-      toast.error('Não foi possível encerrar a sessão. Tente novamente.');
-      return;
-    }
-    toast.success('Sessão encerrada');
-    navigate('/', { replace: true });
-  };
-
+  const { signOut, signingOut } = useSignOut();
   const { user } = useAuth();
   const subStatus = useSubscriptionStatus(user?.id);
   const [subData, setSubData] = useState<Tables<'cakto_subscriptions'> | null>(null);
@@ -106,7 +91,7 @@ export default function AccountSettings() {
           </div>
         </div>
 
-        <button onClick={signOut} className="fantasy-card w-full p-4 flex items-center gap-4 hover:shadow-[0_0_15px_hsl(var(--primary)/0.25)] transition-shadow">
+        <button type="button" onClick={signOut} disabled={signingOut} className="fantasy-card w-full p-4 flex items-center gap-4 hover:shadow-[0_0_15px_hsl(var(--primary)/0.25)] transition-shadow">
           <div className="w-11 h-11 rounded-lg bg-primary/10 border border-primary/40 flex items-center justify-center">
             <LogOut className="w-5 h-5 text-primary" />
           </div>

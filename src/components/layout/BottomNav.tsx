@@ -1,60 +1,33 @@
-import { NavLink, useLocation } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  TreeDeciduous, 
-  Target, 
-  Backpack, 
-  BarChart3, 
-  Skull,
-  Settings 
-} from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { getNavCurrent, NAV_ITEMS } from '@/lib/navModules';
 import { cn } from '@/lib/utils';
-import { isNavItemActive } from '@/lib/navModules';
-
-const navItems = [
-  { path: '/app', label: 'Home', icon: LayoutDashboard },
-  { path: '/skills', label: 'Skills', icon: TreeDeciduous },
-  { path: '/missions', label: 'Missões', icon: Target },
-  { path: '/bosses', label: 'Chefões', icon: Skull },
-  { path: '/inventory', label: 'Inventário', icon: Backpack },
-  { path: '/ranking', label: 'Ranking', icon: BarChart3 },
-  { path: '/settings', label: 'Configurações', icon: Settings },
-];
 
 export function BottomNav() {
-  const location = useLocation();
+  const { pathname } = useLocation();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden">
-      {/* Glow line on top */}
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
-      
-      {/* Background */}
-      <div className="bg-card/95 backdrop-blur-xl border-t border-primary/15 px-0.5 pb-[env(safe-area-inset-bottom)]">
-        <div className="flex items-center justify-around h-14">
-          {navItems.map((item) => {
-            const isActive = isNavItemActive(item.path, location.pathname);
+    <nav
+      aria-label="Navegação principal"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      <div className="overflow-x-auto no-scrollbar">
+        <div className="flex min-h-14 w-max min-w-full items-stretch gap-0.5 px-1 py-1">
+          {NAV_ITEMS.map(({ path, label, mobileLabel, icon: Icon }) => {
+            const current = getNavCurrent(path, pathname);
             return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className="flex flex-col items-center justify-center gap-0.5 w-full h-full relative"
+              <Link
+                key={path}
+                to={path}
+                aria-current={current}
+                className={cn(
+                  'relative flex min-w-11 flex-auto flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                  current && 'bg-primary/10 font-bold text-foreground',
+                )}
               >
-                <div className="relative flex items-center justify-center">
-                  <item.icon className={cn(
-                    "w-[18px] h-[18px] transition-all duration-200",
-                    isActive ? "text-primary" : "text-muted-foreground"
-                  )} style={isActive ? { filter: 'drop-shadow(0 0 6px hsl(var(--primary) / 0.9)) drop-shadow(0 0 12px hsl(var(--primary) / 0.6))' } : undefined} />
-                </div>
-
-
-                <span className={cn(
-                  "text-[9px] leading-none",
-                  isActive ? "text-primary font-medium" : "text-muted-foreground"
-                )}>
-                  {item.label}
-                </span>
-              </NavLink>
+                {current && <span aria-hidden="true" className="absolute top-0 h-0.5 w-4 rounded-full bg-primary-text" />}
+                <Icon aria-hidden="true" className="size-5" />
+                <span className="whitespace-nowrap">{mobileLabel ?? label}</span>
+              </Link>
             );
           })}
         </div>

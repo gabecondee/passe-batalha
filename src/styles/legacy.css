@@ -45,14 +45,6 @@
   .xp-badge {
     @apply inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-foreground;
   }
-
-  .nav-link {
-    @apply flex items-center gap-3 rounded-lg px-4 py-3 text-muted-foreground hover:bg-muted hover:text-foreground;
-  }
-
-  .nav-link.active {
-    @apply bg-primary/10 text-foreground;
-  }
 }
 
 @layer utilities {
