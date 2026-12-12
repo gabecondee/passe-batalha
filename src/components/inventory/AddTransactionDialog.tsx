@@ -1,36 +1,19 @@
-import { useEffect, useState } from 'react';
-import {
-  Transaction,
-  TransactionType,
-  INCOME_CATEGORIES,
-  EXPENSE_CATEGORIES,
-  INVESTMENT_CATEGORIES,
-  getCategoryDef,
-} from '@/types/finance';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { TrendingUp, TrendingDown, PiggyBank, Trash2, CalendarIcon } from 'lucide-react';
-import { toast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
+import { useEffect, useId, useState, type ComponentProps, type FormEvent } from 'react';
+import { CalendarDays } from 'lucide-react';
 import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, INVESTMENT_CATEGORIES, getCategoryDef, type Transaction, type TransactionType } from '@/types/finance';
+import { ResponsiveDialog } from '@/components/layout/ResponsiveDialog';
+import { SegmentedControl } from '@/components/layout/SegmentedControl';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { FormField } from '@/components/ui/form-field';
+import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface AddTransactionDialogProps {
   type: TransactionType;
@@ -40,275 +23,206 @@ interface AddTransactionDialogProps {
   initial?: Transaction;
   onUpdate?: (id: string, updates: Partial<Transaction>) => void;
   onDelete?: (id: string) => void;
+  onCloseAutoFocus?: ComponentProps<typeof ResponsiveDialog>['onCloseAutoFocus'];
 }
 
-const INVEST_COLOR = '#eca634';
+type FieldErrors = Partial<Record<'description' | 'category' | 'date' | 'amount', string>>;
+
+const typeOptions: { value: TransactionType; label: string }[] = [
+  { value: 'income', label: 'Entrada' },
+  { value: 'expense', label: 'Saída' },
+  { value: 'investment', label: 'Investimento' },
+];
+const categoriesByType = {
+  income: INCOME_CATEGORIES,
+  expense: EXPENSE_CATEGORIES,
+  investment: INVESTMENT_CATEGORIES,
+};
+const amountFormat = new Intl.NumberFormat('pt-BR', {
+  useGrouping: false,
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 20,
+});
+
+function readAmount(input: string) {
+  const normalized = input.trim().replace(',', '.');
+  const value = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized) ? Number(normalized) : NaN;
+  const fraction = normalized.split('.')[1] ?? '';
+  return { value, decimalPlaces: fraction.replace(/0+$/, '').length };
+}
 
 export function AddTransactionDialog({
-  type: defaultType,
-  open,
-  onOpenChange,
-  onAdd,
-  initial,
-  onUpdate,
-  onDelete,
+  type: defaultType, open, onOpenChange, onAdd, initial, onUpdate, onDelete, onCloseAutoFocus,
 }: AddTransactionDialogProps) {
-  const isEdit = !!initial;
-  const [type, setType] = useState<TransactionType>(defaultType);
+  const formId = useId();
+  const [type, setType] = useState(defaultType);
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
   const [amount, setAmount] = useState('');
-  const [date, setDate] = useState<Date | undefined>(undefined);
+  const [date, setDate] = useState<Date>();
   const [dateOpen, setDateOpen] = useState(false);
-
-  const isIncome = type === 'income';
-  const isInvestment = type === 'investment';
-  const categories = isIncome
-    ? INCOME_CATEGORIES
-    : isInvestment
-      ? INVESTMENT_CATEGORIES
-      : EXPENSE_CATEGORIES;
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
     if (!open) return;
     setType(initial?.type ?? defaultType);
-    if (initial) {
-      setDescription(initial.description);
-      const exists = !!getCategoryDef(initial.type, initial.category);
-      setCategory(exists ? initial.category : '');
-      setAmount(String(initial.amount));
-      setDate(new Date(initial.date));
-    } else {
-      setDescription('');
-      setCategory('');
-      setAmount('');
-      setDate(new Date());
-    }
+    setDescription(initial?.description ?? '');
+    setCategory(initial && getCategoryDef(initial.type, initial.category) ? initial.category : '');
+    setAmount(initial ? amountFormat.format(initial.amount) : '');
+    setDate(initial ? new Date(initial.date) : new Date());
+    setDateOpen(false);
+    setErrors({});
   }, [open, initial, defaultType]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsedAmount = parseFloat(amount);
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const { value: parsedAmount, decimalPlaces } = readAmount(amount);
+    const nextErrors: FieldErrors = {};
+    if (!description.trim()) nextErrors.description = 'Informe a descrição.';
+    if (!category) nextErrors.category = 'Selecione uma categoria.';
+    if (!date) nextErrors.date = 'Selecione a data.';
+    if (!Number.isFinite(parsedAmount) || parsedAmount < 0.01) {
+      nextErrors.amount = 'Informe um valor a partir de R$ 0,01.';
+    } else if (decimalPlaces > 2) {
+      nextErrors.amount = 'Informe um valor com até duas casas decimais.';
+    }
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0 || !date) return;
 
-    if (!description.trim()) {
-      toast({ title: 'Descrição obrigatória', variant: 'destructive' });
-      return;
-    }
-    if (!category) {
-      toast({ title: 'Selecione a categoria', variant: 'destructive' });
-      return;
-    }
-    if (!date) {
-      toast({ title: 'Selecione a data', variant: 'destructive' });
-      return;
-    }
-    if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      toast({ title: 'Informe um valor maior que zero', variant: 'destructive' });
-      return;
-    }
-
-    if (isEdit && initial && onUpdate) {
-      onUpdate(initial.id, {
-        description: description.trim(),
-        category,
-        subcategory: category,
-        amount: parsedAmount,
-        date,
-      });
-      toast({ title: '✏️ Registro atualizado' });
+    const values = { description: description.trim(), category, subcategory: category, amount: parsedAmount, date };
+    if (initial && onUpdate) {
+      onUpdate(initial.id, values);
     } else if (onAdd) {
-      onAdd({
-        type,
-        description: description.trim(),
-        category,
-        subcategory: category,
-        amount: parsedAmount,
-        date,
-      });
+      onAdd({ type, ...values });
     }
-
     onOpenChange(false);
-  };
+  }
 
-  const handleDelete = () => {
-    if (initial && onDelete) {
-      onDelete(initial.id);
-      onOpenChange(false);
-    }
-  };
-
-  const titleLabel = isEdit
-    ? (isIncome ? 'Editar Entrada' : isInvestment ? 'Editar Investimento' : 'Editar Saída')
-    : 'Novo lançamento';
+  function clearError(field: keyof FieldErrors) {
+    setErrors(previous => previous[field] ? { ...previous, [field]: undefined } : previous);
+  }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 uppercase tracking-wider">
-            {isIncome ? (
-              <TrendingUp className="w-5 h-5 text-green-500" />
-            ) : isInvestment ? (
-              <PiggyBank className="w-5 h-5" style={{ color: INVEST_COLOR }} />
-            ) : (
-              <TrendingDown className="w-5 h-5 text-red-500" />
-            )}
-            <span>{titleLabel}</span>
-          </DialogTitle>
-          <DialogDescription className="sr-only">Informe a descrição, categoria, data e valor do lançamento.</DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {!isEdit && (
-            <fieldset>
-              <legend className="text-sm font-medium mb-2">Tipo de lançamento</legend>
-              <div className="grid grid-cols-3 gap-2">
-                {([
-                  { value: 'income', label: 'Entrada' },
-                  { value: 'expense', label: 'Saída' },
-                  { value: 'investment', label: 'Investimento' },
-                ] as const).map(option => (
-                  <Button key={option.value} type="button" variant={type === option.value ? 'default' : 'outline'}
-                    className="px-1 text-xs" aria-pressed={type === option.value}
-                    onClick={() => { setType(option.value); setCategory(''); }}>
-                    {option.label}
-                  </Button>
-                ))}
-              </div>
-            </fieldset>
+    <ResponsiveDialog
+      title={initial ? 'Editar lançamento' : 'Registrar lançamento'}
+      description="Informe a descrição, a categoria, a data e o valor do lançamento."
+      open={open}
+      onOpenChange={onOpenChange}
+      onCloseAutoFocus={onCloseAutoFocus}
+      closeLabel="Cancelar"
+      scrollBody
+      actions={
+        <>
+          {initial && onDelete && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button type="button" variant="ghost" className="text-destructive hover:text-destructive">
+                  Excluir
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Excluir este lançamento?</AlertDialogTitle>
+                  <AlertDialogDescription>O lançamento “{initial.description}” será excluído.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction className={buttonVariants({ variant: 'destructive' })} onClick={() => {
+                    onDelete(initial.id);
+                    onOpenChange(false);
+                  }}>
+                    Excluir lançamento
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           )}
-          <div className="space-y-2">
-            <Label htmlFor="description">Descrição</Label>
-            <Input
-              id="description"
-              placeholder={
-                isIncome
-                  ? 'Ex: Salário, Freelance...'
-                  : isInvestment
-                    ? 'Ex: Tesouro Selic, Bitcoin...'
-                    : 'Ex: Academia, Internet...'
-              }
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              required
-            />
-          </div>
+          <Button type="submit" form={formId}>{initial ? 'Salvar alterações' : 'Registrar lançamento'}</Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {!initial && (
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold">Tipo de lançamento</legend>
+            <div className="flex justify-center">
+              <SegmentedControl label="Tipo de lançamento" options={typeOptions} value={type} onChange={next => {
+                setType(next);
+                setCategory('');
+                clearError('category');
+              }} />
+            </div>
+          </fieldset>
+        )}
 
-          <div className="space-y-2">
-            <Label htmlFor="category">Categoria</Label>
-            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger id="category">
-                <SelectValue placeholder="Selecione a categoria" />
-              </SelectTrigger>
+        <FormField label="Descrição" error={errors.description}>
+          {props => <Input {...props} value={description} onChange={event => {
+            setDescription(event.target.value);
+            clearError('description');
+          }} required />}
+        </FormField>
+
+        <FormField label="Categoria" error={errors.category}>
+          {props => (
+            <Select value={category} required onValueChange={next => {
+              setCategory(next);
+              clearError('category');
+            }}>
+              <SelectTrigger {...props}><SelectValue placeholder="Selecione a categoria" /></SelectTrigger>
               <SelectContent>
-                {categories.map((c) => (
-                  <SelectItem key={c.value} value={c.value}>
-                    {c.label}
-                  </SelectItem>
-                ))}
+                {categoriesByType[type].map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
               </SelectContent>
             </Select>
-          </div>
+          )}
+        </FormField>
 
-          <div className="space-y-2">
-            <Label>Data</Label>
+        <FormField label="Data" error={errors.date}>
+          {props => (
             <Popover open={dateOpen} onOpenChange={setDateOpen}>
               <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className={cn(
-                    'w-full justify-between font-normal',
-                    !date && 'text-muted-foreground',
-                  )}
-                >
-                  {date ? format(date, "dd/MM/yyyy", { locale: ptBR }) : 'Selecione a data'}
-                  <CalendarIcon className="w-4 h-4 opacity-70" />
+                <Button {...props} type="button" variant="outline" className="w-full justify-between"
+                  aria-labelledby={`${props['aria-labelledby']} ${props.id}-value`}>
+                  <span id={`${props.id}-value`}>{date ? format(date, 'dd/MM/yyyy') : 'Selecione a data'}</span>
+                  <CalendarDays aria-hidden="true" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
                 <Calendar
                   mode="single"
+                  touchTargets
                   captionLayout="dropdown-buttons"
                   fromYear={2020}
                   toYear={new Date().getFullYear() + 1}
                   selected={date}
-                  onSelect={(d) => { if(d) setDate(d); setDateOpen(false); }}
+                  onSelect={selected => {
+                    if (selected) {
+                      setDate(selected);
+                      clearError('date');
+                    }
+                    setDateOpen(false);
+                  }}
                   initialFocus
                 />
               </PopoverContent>
             </Popover>
-          </div>
+          )}
+        </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="amount">Valor (R$)</Label>
-            <Input
-              id="amount"
-              type="number"
-              step="0.01"
-              min="0.01"
-              placeholder="0,00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
+        <FormField label="Valor (R$)" error={errors.amount}>
+          {props => (
+            <Input {...props} name="amount" inputMode="decimal" value={amount} required
+              onChange={event => {
+                setAmount(event.target.value);
+                clearError('amount');
+              }}
+              onBlur={() => {
+                const { value, decimalPlaces } = readAmount(amount);
+                if (Number.isFinite(value) && decimalPlaces <= 2) setAmount(amountFormat.format(value));
+              }}
             />
-          </div>
-
-          <div className="flex flex-col gap-2 pt-2">
-            {isEdit ? (
-              <>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                    Cancelar
-                  </Button>
-                  <Button
-                    type="submit"
-                    className={
-                      isIncome
-                        ? 'bg-green-600 hover:bg-green-700 text-white'
-                        : isInvestment
-                          ? 'text-white hover:opacity-90'
-                          : 'bg-red-600 hover:bg-red-700 text-white'
-                    }
-                    style={isInvestment ? { backgroundColor: INVEST_COLOR } : undefined}
-                  >
-                    Salvar
-                  </Button>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleDelete}
-                  className="w-full text-destructive border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
-                >
-                  <Trash2 className="w-4 h-4 mr-1" />
-                  Excluir
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  type="submit"
-                  className={cn(
-                    'w-full',
-                    isIncome
-                      ? 'bg-green-600 hover:bg-green-700 text-white'
-                      : isInvestment
-                        ? 'text-white hover:opacity-90'
-                        : 'bg-red-600 hover:bg-red-700 text-white',
-                  )}
-                  style={isInvestment ? { backgroundColor: INVEST_COLOR } : undefined}
-                >
-                  Adicionar
-                </Button>
-                <Button type="button" variant="outline" className="w-full" onClick={() => onOpenChange(false)}>
-                  Cancelar
-                </Button>
-              </>
-            )}
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+          )}
+        </FormField>
+      </form>
+    </ResponsiveDialog>
   );
 }

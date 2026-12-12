@@ -1,132 +1,204 @@
-import { useMemo, useState } from 'react';
-import { useFinances } from '@/hooks/useFinances';
-import { TransactionTable } from './TransactionTable';
-import { AddTransactionDialog } from './AddTransactionDialog';
-import { ExpenseBreakdown } from './ExpenseBreakdown';
-import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, TrendingUp, TrendingDown, Wallet, PiggyBank, Calendar as CalendarIcon } from 'lucide-react';
-import { Transaction, TransactionType, INCOME_CATEGORIES, EXPENSE_CATEGORIES, INVESTMENT_CATEGORIES } from '@/types/finance';
-import { cn, formatCompactCurrency } from '@/lib/utils';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Calendar } from '@/components/ui/calendar';
-import { DateRange } from 'react-day-picker';
+import { useMemo, useRef, useState } from 'react';
+import { CalendarDays, Plus } from 'lucide-react';
 import { format } from 'date-fns';
+import type { DateRange } from 'react-day-picker';
+import { useFinances } from '@/hooks/useFinances';
+import { AddTransactionDialog } from '@/components/inventory/AddTransactionDialog';
+import { ExpenseBreakdown } from '@/components/inventory/ExpenseBreakdown';
+import { TransactionTable } from '@/components/inventory/TransactionTable';
+import { StatTile } from '@/components/game/StatTile';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { PageState } from '@/components/layout/PageState';
+import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, INVESTMENT_CATEGORIES, type Transaction, type TransactionType } from '@/types/finance';
 import { isInFinancePeriod } from '@/lib/financeDates';
 
 type PeriodKey = 'all' | 'current' | 'custom';
 type FinanceTab = 'all' | TransactionType;
-const tabs: { value: FinanceTab; label: string }[] = [
-  { value: 'all', label: 'Todos' }, { value: 'income', label: 'Entradas' },
-  { value: 'expense', label: 'Saídas' }, { value: 'investment', label: 'Investimentos' },
+
+const tabs: { value: FinanceTab; label: string; categoryType?: string }[] = [
+  { value: 'all', label: 'Todos' },
+  { value: 'income', label: 'Entradas', categoryType: 'Entrada' },
+  { value: 'expense', label: 'Saídas', categoryType: 'Saída' },
+  { value: 'investment', label: 'Investimentos', categoryType: 'Investimento' },
 ];
 const categoryLists = { income: INCOME_CATEGORIES, expense: EXPENSE_CATEGORIES, investment: INVESTMENT_CATEGORIES };
-const currency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
-const panel = 'rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm';
+const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export function ResourceBag() {
   const { transactions, addTransaction, removeTransaction, updateTransaction } = useFinances();
   const [tab, setTab] = useState<FinanceTab>('all');
   const [category, setCategory] = useState('all');
   const [createOpen, setCreateOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [period, setPeriod] = useState<PeriodKey>('all');
   const [range, setRange] = useState<DateRange | undefined>();
   const [rangeOpen, setRangeOpen] = useState(false);
-  const filtered = useMemo(() => transactions.filter(transaction => isInFinancePeriod(transaction.date, period, range)), [transactions, period, range]);
-  const sum = (type: TransactionType) => filtered.filter(transaction => transaction.type === type).reduce((total, transaction) => total + transaction.amount, 0);
+  const createTrigger = useRef<HTMLButtonElement>(null);
+  const editTrigger = useRef<HTMLButtonElement | null>(null);
+  const filtered = useMemo(
+    () => transactions.filter(transaction => isInFinancePeriod(transaction.date, period, range)),
+    [transactions, period, range],
+  );
+  const sum = (type: TransactionType) => filtered.reduce(
+    (total, transaction) => total + (transaction.type === type ? transaction.amount : 0), 0,
+  );
   const totalIncome = sum('income');
   const totalExpenses = sum('expense');
   const totalInvestments = sum('investment');
   const balance = totalIncome - totalExpenses;
-  // Include type in the category key: legacy categories can share names across types.
-  const categories = (['income', 'expense', 'investment'] as const)
-    .filter(type => tab === 'all' || tab === type)
-    .flatMap(type => categoryLists[type].map(item => ({ ...item, key: `${type}:${item.value}`, type })));
-  const visible = filtered.filter(transaction => (tab === 'all' || transaction.type === tab) && (category === 'all' || `${transaction.type}:${transaction.category}` === category))
+  const categories = tabs.flatMap(({ value, categoryType }) => {
+    if (value === 'all' || (tab !== 'all' && value !== tab)) return [];
+    // Categories from different transaction types can share the same value.
+    return categoryLists[value].map(item => ({ ...item, key: `${value}:${item.value}`, categoryType }));
+  });
+  const visible = filtered
+    .filter(transaction => (tab === 'all' || transaction.type === tab)
+      && (category === 'all' || `${transaction.type}:${transaction.category}` === category))
     .sort((a, b) => b.date.getTime() - a.date.getTime());
-  const rangeLabel = range?.from ? `${format(range.from, 'dd/MM/yy')}${range.to ? ` – ${format(range.to, 'dd/MM/yy')}` : ' em diante'}` : 'Personalizado';
-  const periodLabel = period === 'all' ? 'Todo o período' : period === 'current' ? 'Mês atual' : rangeLabel;
-  const cards = [
-    { label: 'Entradas', value: totalIncome, Icon: TrendingUp, color: 'text-green-400' },
-    { label: 'Saídas', value: totalExpenses, Icon: TrendingDown, color: 'text-red-400' },
-    { label: 'Investimentos', value: totalInvestments, Icon: PiggyBank, color: 'text-amber-400' },
-  ];
-  const periodClass = (active: boolean) => cn('flex items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-xs sm:text-sm transition-colors min-w-0', active ? 'border-primary/60 bg-primary/10 text-primary' : 'border-border/60 bg-card/40 text-muted-foreground hover:text-foreground');
+  const rangeLabel = range?.from
+    ? `${format(range.from, 'dd/MM/yy')}${range.to ? ` – ${format(range.to, 'dd/MM/yy')}` : ' em diante'}`
+    : 'Personalizado';
 
   return (
-    <div className="space-y-5">
-      <section aria-label="Resumo financeiro" className={cn(panel, 'p-4 sm:p-6 bg-gradient-to-br from-primary/10 to-card/60')}>
-        <div className="flex justify-between items-start gap-3">
-          <div className="min-w-0">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">Saldo do período</p>
-            <p className={cn('font-display text-3xl sm:text-4xl mt-2 break-words', balance < 0 ? 'text-red-400' : 'text-foreground')} title={currency(balance)}>{currency(balance)}</p>
-            <p className="text-xs text-muted-foreground mt-2">{periodLabel} · Entradas menos saídas</p>
-          </div>
-          <span className="p-3 rounded-xl bg-primary/10 text-primary shrink-0"><Wallet className="w-5 h-5" /></span>
+    <div className="mx-auto max-w-5xl space-y-6 pb-16 md:pb-0">
+      <PageHeader title="Finanças" backTo="/inventory" actions={
+        <Button
+          ref={createTrigger}
+          type="button"
+          size="lg"
+          aria-haspopup="dialog"
+          className="mb-safe-area fixed inset-x-4 bottom-20 z-40 md:static md:mb-0 md:h-11"
+          onClick={() => setCreateOpen(true)}
+        >
+          <Plus aria-hidden="true" /> Registrar lançamento
+        </Button>
+      } />
+
+      <section aria-label="Resumo financeiro" className="space-y-3">
+        <div role="group" aria-label="Período do resumo, da lista e do gráfico" className="flex flex-wrap gap-2">
+          <Button variant={period === 'all' ? 'secondary' : 'outline'} aria-pressed={period === 'all'} onClick={() => setPeriod('all')}>
+            Todo o período
+          </Button>
+          <Button variant={period === 'current' ? 'secondary' : 'outline'} aria-pressed={period === 'current'} onClick={() => setPeriod('current')}>
+            Mês atual
+          </Button>
+          <Popover open={rangeOpen} onOpenChange={setRangeOpen}>
+            <PopoverTrigger asChild>
+              <Button variant={period === 'custom' ? 'secondary' : 'outline'} aria-pressed={period === 'custom'}>
+                <CalendarDays aria-hidden="true" />
+                {period === 'custom' ? rangeLabel : 'Personalizado'}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="range"
+                touchTargets
+                captionLayout="dropdown-buttons"
+                fromYear={2020}
+                toYear={new Date().getFullYear() + 1}
+                selected={range}
+                onSelect={selected => {
+                  setRange(selected);
+                  if (selected?.from) setPeriod('custom');
+                }}
+                numberOfMonths={1}
+                initialFocus
+              />
+            </PopoverContent>
+          </Popover>
         </div>
-        <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-5">
-          {cards.map(card => {
-            const Icon = card.Icon;
-            return (
-              <div key={card.label} className="min-w-0 rounded-xl border border-border/50 bg-background/30 p-2.5 sm:p-3">
-                <Icon className={cn('w-4 h-4 mb-2', card.color)} />
-                <p className="text-[10px] sm:text-xs text-muted-foreground">{card.label}</p>
-                <p className={cn('text-sm sm:text-lg font-semibold mt-1 tabular-nums', card.color)} title={currency(card.value)}>{formatCompactCurrency(card.value)}</p>
-              </div>
-            );
-          })}
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <StatTile label="Saldo do período" value={balance} formatValue={currency.format} compact />
+          <StatTile label="Entradas" value={totalIncome} formatValue={currency.format} compact />
+          <StatTile label="Saídas" value={totalExpenses} formatValue={currency.format} compact />
+          <StatTile label="Investimentos" value={totalInvestments} formatValue={currency.format} compact />
         </div>
       </section>
 
-      <div role="group" aria-label="Período dos lançamentos" className="grid grid-cols-3 gap-2">
-        <button onClick={() => setPeriod('all')} aria-pressed={period === 'all'} className={periodClass(period === 'all')}>Todo o período</button>
-        <button onClick={() => setPeriod('current')} aria-pressed={period === 'current'} className={periodClass(period === 'current')}>Mês atual</button>
-        <Popover open={rangeOpen} onOpenChange={setRangeOpen}>
-          <PopoverTrigger asChild>
-            <button aria-pressed={period === 'custom'} className={periodClass(period === 'custom')}>
-              <CalendarIcon className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{period === 'custom' ? rangeLabel : 'Personalizado'}</span>
-            </button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="end">
-            <Calendar mode="range" captionLayout="dropdown-buttons" fromYear={2020} toYear={new Date().getFullYear() + 1}
-              selected={range} onSelect={selected => { setRange(selected); if (selected?.from) setPeriod('custom'); }} numberOfMonths={1} initialFocus />
-          </PopoverContent>
-        </Popover>
-      </div>
-
-      <section className={cn(panel, 'p-4 sm:p-5')} aria-label="Lançamentos">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div><h2 className="font-display text-sm uppercase tracking-wider">Lançamentos</h2><p className="text-xs text-muted-foreground mt-1">{periodLabel}</p></div>
-          <Button size="sm" onClick={() => setCreateOpen(true)}><Plus className="w-4 h-4 mr-1.5" />Novo lançamento</Button>
-        </div>
-        <Tabs value={tab} onValueChange={value => { setTab(value as FinanceTab); setCategory('all'); }}>
-          <TabsList aria-label="Tipos de lançamento" className="grid grid-cols-4 w-full h-11 rounded-xl">
-            {tabs.map(item => <TabsTrigger key={item.value} value={item.value} className="text-[10px] sm:text-sm px-1 rounded-lg">{item.label}</TabsTrigger>)}
+      <section aria-labelledby="finance-entries">
+        <h2 id="finance-entries" className="mb-3 text-lg font-bold">Lançamentos</h2>
+        <Tabs value={tab} onValueChange={value => {
+          const selected = tabs.find(item => item.value === value);
+          if (!selected) return;
+          setTab(selected.value);
+          setCategory('all');
+        }}>
+          <TabsList aria-label="Tipos de lançamento" className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
+            {tabs.map(item => (
+              <TabsTrigger key={item.value} value={item.value} className="min-h-11 px-2">{item.label}</TabsTrigger>
+            ))}
           </TabsList>
-          <div className="flex items-center justify-between gap-3 mt-4 mb-1">
-            <p className="text-xs text-muted-foreground">{visible.length} {visible.length === 1 ? 'lançamento' : 'lançamentos'}</p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">{visible.length} {visible.length === 1 ? 'lançamento' : 'lançamentos'}</p>
             <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger aria-label="Filtrar por categoria" className="w-44 sm:w-52 h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Filtrar por categoria" className="w-full sm:w-64"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas as categorias</SelectItem>
-                {categories.map(item => <SelectItem key={item.key} value={item.key}>{item.label}{tab === 'all' ? ` · ${item.type === 'income' ? 'Entrada' : item.type === 'expense' ? 'Saída' : 'Investimento'}` : ''}</SelectItem>)}
+                {categories.map(item => (
+                  <SelectItem key={item.key} value={item.key}>
+                    {tab === 'all' ? `${item.label} · ${item.categoryType}` : item.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
-          {tabs.map(item => (
-            <TabsContent key={item.value} value={item.value}>
-              <TransactionTable transactions={visible} onEdit={setEditing} />
-              {tab !== 'all' && <div className="pt-4 border-t border-border/60 flex justify-between text-sm gap-2"><span className="text-muted-foreground">Total dos lançamentos exibidos</span><span className="font-semibold tabular-nums">{currency(visible.reduce((total, transaction) => total + transaction.amount, 0))}</span></div>}
-            </TabsContent>
-          ))}
+          <TabsContent value={tab} className="space-y-3">
+            {visible.length > 0 ? (
+              <PageState state="content">
+                <TransactionTable transactions={visible} onEdit={(transaction, trigger) => {
+                  editTrigger.current = trigger;
+                  setEditing(transaction);
+                  setEditOpen(true);
+                }} />
+                {category !== 'all' && (
+                  <p className="flex flex-wrap justify-between gap-2 text-sm">
+                    <span className="text-muted-foreground">Subtotal da categoria</span>
+                    <span className="font-bold tabular-nums">{currency.format(visible.reduce((total, item) => total + item.amount, 0))}</span>
+                  </p>
+                )}
+              </PageState>
+            ) : (
+              <PageState state="empty" title="Nenhum lançamento neste recorte"
+                description="Altere os filtros ou use Registrar lançamento para incluir um registro." />
+            )}
+          </TabsContent>
         </Tabs>
       </section>
 
-      <ExpenseBreakdown transactions={filtered} periodLabel={periodLabel} />
-      <AddTransactionDialog type={tab === 'all' ? 'expense' : tab} open={createOpen} onOpenChange={setCreateOpen} onAdd={addTransaction} />
-      {editing && <AddTransactionDialog type={editing.type} open={!!editing} onOpenChange={open => { if (!open) setEditing(null); }} initial={editing} onUpdate={updateTransaction} onDelete={removeTransaction} />}
+      <ExpenseBreakdown transactions={filtered} />
+      <AddTransactionDialog
+        type={tab === 'all' ? 'expense' : tab}
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        onAdd={addTransaction}
+        onCloseAutoFocus={event => {
+          event.preventDefault();
+          createTrigger.current?.focus();
+        }}
+      />
+      <AddTransactionDialog
+        type={editing?.type ?? 'expense'}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        initial={editing ?? undefined}
+        onUpdate={updateTransaction}
+        onDelete={id => {
+          editTrigger.current = null;
+          void removeTransaction(id);
+        }}
+        onCloseAutoFocus={event => {
+          event.preventDefault();
+          const trigger = editTrigger.current;
+          if (trigger?.isConnected) trigger.focus();
+          else createTrigger.current?.focus();
+        }}
+      />
     </div>
   );
 }
