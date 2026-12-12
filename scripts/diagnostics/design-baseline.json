@@ -93,44 +93,6 @@
     "glow-sombra": 1,
     "caixa-alta": 2
   },
-  "src/components/training/AddExerciseDialog.tsx": {
-    "blur": 2,
-    "caixa-alta": 4,
-    "valor-arbitrario": 4,
-    "glow-sombra": 3,
-    "gradiente": 2
-  },
-  "src/components/training/ExerciseCard.tsx": {
-    "gradiente": 1,
-    "valor-arbitrario": 6,
-    "glow-sombra": 2,
-    "caixa-alta": 4
-  },
-  "src/components/training/MuscleIcon.tsx": {
-    "glow-sombra": 1
-  },
-  "src/components/training/MuscleSelectorDialog.tsx": {
-    "blur": 2,
-    "cor-literal": 3,
-    "valor-arbitrario": 4,
-    "gradiente": 2,
-    "caixa-alta": 2,
-    "glow-sombra": 2
-  },
-  "src/components/training/TrainingPlanDialog.tsx": {
-    "blur": 4,
-    "caixa-alta": 7,
-    "valor-arbitrario": 6,
-    "glow-sombra": 5,
-    "gradiente": 3
-  },
-  "src/components/training/WorkoutResultDialog.tsx": {
-    "cor-literal": 3,
-    "valor-arbitrario": 3,
-    "animacao-infinita": 1,
-    "glow-sombra": 1,
-    "caixa-alta": 4
-  },
   "src/components/ui/alert-dialog.tsx": {
     "valor-arbitrario": 1
   },
@@ -208,14 +170,6 @@
     "cor-tailwind-paleta": 17,
     "caixa-alta": 6
   },
-  "src/pages/settings/AccountSettings.tsx": {
-    "legado": 3,
-    "caixa-alta": 6,
-    "animacao-infinita": 1,
-    "cor-tailwind-paleta": 2,
-    "valor-arbitrario": 2,
-    "glow-sombra": 1
-  },
   "src/pages/settings/FragmentsSettings.tsx": {
     "legado": 4,
     "caixa-alta": 5,
@@ -252,22 +206,6 @@
     "valor-arbitrario": 3,
     "cor-tailwind-paleta": 17,
     "caixa-alta": 5
-  },
-  "src/pages/Training.tsx": {
-    "caixa-alta": 4,
-    "valor-arbitrario": 5,
-    "glow-sombra": 3,
-    "cor-literal": 1,
-    "gradiente": 2,
-    "cor-tailwind-paleta": 1
-  },
-  "src/pages/TrainingDay.tsx": {
-    "caixa-alta": 19,
-    "cor-literal": 1,
-    "valor-arbitrario": 11,
-    "glow-sombra": 6,
-    "gradiente": 1,
-    "cor-tailwind-paleta": 10
   },
   "src/types/agenda.ts": {
     "cor-tailwind-paleta": 12

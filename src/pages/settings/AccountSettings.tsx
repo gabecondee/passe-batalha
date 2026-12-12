@@ -1,25 +1,39 @@
 import { useState, useEffect } from 'react';
-import { DoorOpen, Monitor, LogOut, Calendar } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { MainLayout } from '@/components/layout/MainLayout';
-import { SettingsHeader } from '@/components/settings/SettingsHeader';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { PageState } from '@/components/layout/PageState';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { useSignOut } from '@/hooks/useSignOut';
 
+type SubscriptionDetails = Pick<Tables<'cakto_subscriptions'>, 'created_at' | 'current_period_end'>;
+type SubscriptionRead = {
+  userId: string;
+  attempt: number;
+} & ({ state: 'loaded'; details: SubscriptionDetails | null } | { state: 'error' });
+
+function formatDate(date: string | null) {
+  return date ? new Date(date).toLocaleDateString('pt-BR') : '—';
+}
+
 export default function AccountSettings() {
   const { signOut, signingOut } = useSignOut();
   const { user } = useAuth();
-  const subStatus = useSubscriptionStatus(user?.id);
-  const [subData, setSubData] = useState<Tables<'cakto_subscriptions'> | null>(null);
+  const userId = user?.id;
+  const subStatus = useSubscriptionStatus(userId);
+  const [subscriptionRead, setSubscriptionRead] = useState<SubscriptionRead | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    setSubData(null);
-    if (subStatus !== 'active' || !user) return;
-    const userId = user.id;
+    if (subStatus !== 'active' || !userId) return;
     let active = true;
-    
+
     async function fetchSubDetails() {
       try {
         const { data, error } = await supabase
@@ -29,77 +43,89 @@ export default function AccountSettings() {
           .eq('status', 'active')
           .maybeSingle();
         if (error) throw error;
-        if (active && data) setSubData(data);
+        if (active) setSubscriptionRead({ userId, attempt, state: 'loaded', details: data });
       } catch (error) {
-        if (active) console.error('Erro ao carregar dados da assinatura:', error);
+        if (active) {
+          console.error('Erro ao carregar dados da assinatura:', error);
+          setSubscriptionRead({ userId, attempt, state: 'error' });
+        }
       }
     }
     fetchSubDetails();
     return () => { active = false; };
-  }, [subStatus, user]);
+  }, [subStatus, userId, attempt]);
 
-  const formatDate = (dateStr: string) => {
-    if (!dateStr) return '--';
-    return new Date(dateStr).toLocaleDateString('pt-BR');
-  };
+  const currentRead = subscriptionRead?.userId === userId && subscriptionRead?.attempt === attempt
+    ? subscriptionRead
+    : null;
+  let subscription;
+
+  if (subStatus === 'checking') {
+    subscription = <PageState state="loading" label="Verificando assinatura" />;
+  } else if (subStatus === 'error') {
+    subscription = (
+      <PageState
+        state="error"
+        title="Não foi possível verificar a assinatura"
+        description="Recarregue a página para tentar novamente."
+      />
+    );
+  } else if (subStatus === 'inactive') {
+    subscription = <PageState state="empty" title="Nenhuma assinatura ativa" />;
+  } else if (!currentRead) {
+    subscription = <PageState state="loading" label="Carregando dados da assinatura" />;
+  } else if (currentRead.state === 'error') {
+    subscription = (
+      <PageState
+        state="error"
+        title="Não foi possível carregar os dados da assinatura"
+        onRetry={() => setAttempt(previous => previous + 1)}
+      />
+    );
+  } else if (!currentRead.details) {
+    subscription = <PageState state="empty" title="Detalhes da assinatura indisponíveis" />;
+  } else {
+    subscription = (
+      <PageState state="content">
+        <Card>
+          <dl className="grid grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <dt className="text-sm text-muted-foreground">Data do registro</dt>
+              <dd className="font-semibold tabular-nums">{formatDate(currentRead.details.created_at)}</dd>
+            </div>
+            <div className="space-y-1">
+              <dt className="text-sm text-muted-foreground">Expiração</dt>
+              <dd className="font-semibold tabular-nums">{formatDate(currentRead.details.current_period_end)}</dd>
+            </div>
+          </dl>
+        </Card>
+      </PageState>
+    );
+  }
 
   return (
     <MainLayout>
-      <div className="space-y-6 max-w-2xl mx-auto pb-8">
-        <SettingsHeader icon={DoorOpen} title="Conta" backTo="/settings" />
+      <div className="mx-auto max-w-3xl space-y-6">
+        <PageHeader title="Conta" backTo="/settings" />
 
-        <div className="fantasy-card p-5">
-          <h3 className="font-display uppercase tracking-wider text-sm text-primary flex items-center gap-2 mb-3">
-            <Calendar className="w-4 h-4" /> Dados da Assinatura
-          </h3>
-          <div className="flex items-center justify-between border border-border/60 rounded-lg p-4 bg-background/50">
-            {subStatus === 'checking' ? (
-              <p className="text-sm text-muted-foreground animate-pulse">Verificando assinatura...</p>
-            ) : subStatus === 'error' ? (
-              <p className="text-sm text-destructive">Erro ao carregar dados da assinatura.</p>
-            ) : subStatus === 'active' && subData ? (
-              <div className="flex w-full justify-between items-center">
-                <div className="space-y-1">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-display">Ativação / Renovação</p>
-                  <p className="text-sm font-medium text-white">
-                    {formatDate(subData.created_at)}
-                  </p>
-                </div>
-                <div className="text-right space-y-1">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-display">Expiração</p>
-                  <p className="text-sm font-medium text-amber-400">
-                    {formatDate(subData.current_period_end)}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">Nenhuma assinatura ativa encontrada.</p>
-            )}
-          </div>
-        </div>
+        <section aria-labelledby="account-subscription-title" className="space-y-3">
+          <h2 id="account-subscription-title" className="text-lg font-bold">Assinatura</h2>
+          {subscription}
+        </section>
 
-        <div className="fantasy-card p-5">
-          <h3 className="font-display uppercase tracking-wider text-sm text-primary flex items-center gap-2 mb-3">
-            <Monitor className="w-4 h-4" /> Sessões ativas
-          </h3>
-          <div className="flex items-center justify-between border border-border/60 rounded-lg p-3">
-            <div>
-              <p className="text-sm font-display">Este dispositivo</p>
-              <p className="text-xs text-muted-foreground">{navigator.userAgent.slice(0, 60)}…</p>
+        <Card className="space-y-3">
+          <h2 className="text-lg font-bold">Sessão atual</h2>
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center justify-between gap-3">
+              <p>Este dispositivo</p>
+              <Badge variant="success">Ativa</Badge>
             </div>
-            <span className="text-[10px] px-2 py-0.5 rounded-full border border-emerald-500/40 text-emerald-400 font-display uppercase">Ativa</span>
+            <Button type="button" variant="outline" className="w-full md:w-auto" loading={signingOut} onClick={signOut}>
+              <LogOut aria-hidden="true" />
+              Sair da conta
+            </Button>
           </div>
-        </div>
-
-        <button type="button" onClick={signOut} disabled={signingOut} className="fantasy-card w-full p-4 flex items-center gap-4 hover:shadow-[0_0_15px_hsl(var(--primary)/0.25)] transition-shadow">
-          <div className="w-11 h-11 rounded-lg bg-primary/10 border border-primary/40 flex items-center justify-center">
-            <LogOut className="w-5 h-5 text-primary" />
-          </div>
-          <div className="text-left">
-            <p className="font-display uppercase tracking-wider text-sm">Sair da conta</p>
-            <p className="text-xs text-muted-foreground">Encerra sua sessão neste dispositivo</p>
-          </div>
-        </button>
+        </Card>
       </div>
     </MainLayout>
   );

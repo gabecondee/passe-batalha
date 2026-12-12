@@ -38,16 +38,10 @@ const IMAGES: Record<MuscleId, string> = {
 
 interface MuscleIconProps {
   id: MuscleId;
-  active?: boolean;
   className?: string;
 }
 
-/**
- * Detailed AI-generated anatomical illustration.
- * Image is naturally on a black background with the target muscle glowing green.
- * Inactive state desaturates and dims the green highlight slightly.
- */
-export function MuscleIcon({ id, active = false, className }: MuscleIconProps) {
+export function MuscleIcon({ id, className }: MuscleIconProps) {
   return (
     <img
       src={IMAGES[id]}
@@ -58,13 +52,7 @@ export function MuscleIcon({ id, active = false, className }: MuscleIconProps) {
       width={256}
       height={256}
       draggable={false}
-      className={cn(
-        'h-full w-full object-contain transition-all duration-200',
-        active
-          ? 'opacity-100 [filter:drop-shadow(0_0_8px_hsl(140_90%_55%/0.5))]'
-          : 'opacity-60 saturate-50',
-        className,
-      )}
+      className={cn('object-contain', className)}
     />
   );
 }
