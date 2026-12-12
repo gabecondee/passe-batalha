@@ -1,0 +1,112 @@
+# MIGRATION.md — Plano, status e definição de "pronto"
+
+> Fluxo: **decisões → fundação → piloto → migração por página → limpeza e travas.** Uma tarefa por chat, um commit por tarefa. Atualize a tabela de status ao concluir cada uma.
+
+## Definição de "pronto" (toda página)
+
+- [ ] `npm run check:design` sem violações novas **e 0 violações no arquivo** (cores literais, paleta Tailwind, arbitrários, glow, gradiente, blur, loops, caixa alta, legado)
+- [ ] Só componentes de `ui/`, `game/`, `layout/` (nenhum card, modal, botão, filtro, stepper local)
+- [ ] `PageHeader`, `PageState` (loading, vazio, erro) presentes
+- [ ] Textos conforme `CONVENTIONS.md` (português, sentence case, glossário)
+- [ ] Funciona em **375, 768 e 1280px**, **claro e escuro**, sem rolagem horizontal
+- [ ] Alvos de toque ≥ 44px, foco visível, modais com foco e `Esc`
+- [ ] Movimento respeita `prefers-reduced-motion`
+- [ ] `tsc`, `lint`, `test`, `build` verdes; lógica de negócio **inalterada**
+- [ ] Código morto removido; arquivo ≤ 300 linhas (ou justificativa)
+- [ ] Linha atualizada nesta tabela + captura antes/depois anexada ao PR
+
+## Fases
+
+### Fase 0 — Preparação
+- [x] Auditoria (`docs/design-system/migration/audit/00–07`)
+- [x] Documentos (`docs/design-system/`, `AGENTS.md`, `scripts/check-design.mjs`)
+- [ ] Branch `refactor/design-system` + **preview deploy** da branch (há `vercel.json`)
+- [ ] Capturas de todas as telas atuais (375 e 1280) em `docs/design-system/migration/screens/before/`
+- [ ] Rodar `npm test` e anotar o estado inicial (verde? quais falham?)
+
+### Fase 1 — Decisões (você)
+Fechar D1–D8 (`UX_AUDIT.md §9`). Se alguma mudar, atualize `DESIGN.md`/`UX.md` **antes** de começar a Fase 2.
+
+### Fase 2 — Fundação (uma tarefa por item, nesta ordem)
+
+| Tarefa | Entrega | Critério de aceite |
+| --- | --- | --- |
+| **T1 Tokens e tema** | `styles/tokens.css` (claro/escuro), `tailwind.config.ts` conforme `DESIGN.md §11`, `next-themes` com `class`, fonte Nunito auto-hospedada, `index.css` enxuto, `legacy.css` **temporário** mapeando tokens antigos (`--physical`, `--legendary`…) para os novos, `theme-color` do `<meta>` e do manifest PWA | App abre em claro/escuro/automático; 6 temas e `ThemeContext` removidos; páginas legadas funcionam (aparência aproximada); service worker não serve CSS antigo (versão do cache atualizada) |
+| **T2 Trava** | `scripts/check-design.mjs`, baseline inicial, script `check:design` no `package.json` e no CI | `npm run check:design` passa; criar uma violação o faz falhar |
+| **T3 Primitivas** | `card`, `badge`, `progress`, `skeleton`, `switch`, `separator`, `avatar`, `drawer`, `toggle-group`; `button`/`input`/`select`/etc. alinhados (alturas, raios); Sonner único | Catálogo de `COMPONENTS.md` implementado; página temporária `/__ui` (só em dev) mostra todas as variantes em claro/escuro |
+| **T4 Peças de jogo** | `game/*` (`XpBar`, `LevelBadge`, `AreaBadge`, `DifficultyPips`, `RarityBadge`, `RankBadge`, `RewardChip`, `BossHealthBar`, `StatTile`, `Celebration`); `areaConfig` unificado (fim das 2 paletas); `missionDifficultyConfig` sem cor | Visíveis em `/__ui`; nenhuma classe de cor literal nos arquivos de config |
+| **T5 Layout e estados** | `AppShell`, `PageHeader`, `PageSection`, `PageState`, `EmptyState`, `ErrorState`, `ResponsiveDialog`, `NumberStepper`, `FilterChips`, `SegmentedControl` | Em `/__ui`; `MotionConfig reducedMotion="user"` na raiz |
+| **T6 Navegação** *(requer D3)* | `navModules.ts` como fonte única; `Sidebar`, `BottomNav` (≤ 5), `SiblingTabs`; rótulos em português | Todas as rotas alcançáveis; Loja e telas órfãs com entrada; URLs inalteradas |
+
+### Fase 3 — Piloto: **Missões**
+Escolhida por ser o núcleo de uso diário, exercitar quase todos os componentes (cards, filtros, formulário, estados, game) e já ter problemas claros (M1–M8). Implementar a proposta de `UX_AUDIT.md §1` (nível B **aprovado**). **Pare e revise você mesmo** antes de seguir: ela vira a referência viva e o custo de mudar depois é muito maior.
+
+### Fase 4 — Migração por página (ordem)
+
+Critério: reaproveitar o que o piloto criou e atacar primeiro o que o usuário vê todo dia.
+
+| # | Página / módulo | Principais componentes reaproveitados | Observações |
+| --- | --- | --- | --- |
+| 1 | Início | `MissionCard`, `XpBar`, `StatTile`, lista "Hoje" | nível B aprovado antes |
+| 2 | Detalhe de missão | `Card`, `Celebration`, `Tabs` | |
+| 3 | Chefões + detalhe + questionário | `BossHealthBar`, `ResponsiveDialog` | quebrar `BossDetail` (667) |
+| 4 | Habilidades | `FilterChips`, `AreaBadge`, `NumberStepper` | |
+| 5 | Conquistas | `RarityBadge`, `ResponsiveDialog` | remove 2 modais artesanais |
+| 6 | Loja | `ResponsiveDialog`, `RewardChip`, `PageState` | usa `isLoading` do catálogo |
+| 7 | Ranking · Perfil · Inventário | `RankBadge`, `Avatar`, `StatTile` | Inventário vira só recursos (C) |
+| 8 | Agenda | `Calendar`, `FilterChips` | |
+| 9 | Treino + dia do treino | `NumberStepper`, `Progress` | quebrar `TrainingDay` (777) |
+| 10 | Dieta + refeição | `Progress`, `NumberStepper` | |
+| 11 | Finanças | `Tabs`, `StatTile` | |
+| 12 | Diário | `Calendar` | |
+| 13 | Configurações (hub + subtelas) | `SegmentedControl`, `Switch` | remove `ThemeSelector` e aba Aparência |
+| 14 | Auth · esqueci/redefinir senha · 404 · legais · landing | `FormField`, `Card` | |
+| 15 | Onboarding | `FormField`, `Progress` | **extrair `steps/` antes** de estilizar |
+
+### Fase 5 — Limpeza e travas
+- [ ] Remover `legacy.css`, `fantasy-card`, `ThemeContext`, `ThemeSelector`, `use-toast`/`toaster` Radix, código morto (`MissionFilterBands`, `MissionListRow` se confirmados)
+- [ ] `npm run check:design -- --update-baseline` → baseline vazio (`{}`)
+- [ ] CI falha em qualquer violação (sem baseline)
+- [ ] Regras ESLint complementares: `no-restricted-imports` (componentes legados), `jsx-a11y/click-events-have-key-events` e `no-static-element-interactions`
+- [ ] Capturas "depois" e comparação final
+- [ ] Revisar `DESIGN.md`/`COMPONENTS.md` com o que mudou na prática
+
+## Status
+
+Legenda: ⬜ não iniciado · 🟨 em andamento · ✅ pronto
+
+| Item | Status | PR / commit | Antes / depois | Notas |
+| --- | --- | --- | --- | --- |
+| T1 Tokens e tema | ⬜ | | | |
+| T2 Trava | ⬜ | | | |
+| T3 Primitivas | ⬜ | | | |
+| T4 Peças de jogo | ⬜ | | | |
+| T5 Layout e estados | ⬜ | | | |
+| T6 Navegação | ⬜ | | | |
+| Missões (piloto) | ⬜ | | | |
+| Início | ⬜ | | | |
+| Detalhe de missão | ⬜ | | | |
+| Chefões | ⬜ | | | |
+| Habilidades | ⬜ | | | |
+| Conquistas | ⬜ | | | |
+| Loja | ⬜ | | | |
+| Ranking / Perfil / Inventário | ⬜ | | | |
+| Agenda | ⬜ | | | |
+| Treino | ⬜ | | | |
+| Dieta | ⬜ | | | |
+| Finanças | ⬜ | | | |
+| Diário | ⬜ | | | |
+| Configurações | ⬜ | | | |
+| Auth / legais / landing | ⬜ | | | |
+| Onboarding | ⬜ | | | |
+
+## Riscos e cuidados
+
+| Risco | Mitigação |
+| --- | --- |
+| Entre T1 e o fim, páginas legadas ficam "estranhas" | Branch + preview deploy; `legacy.css` aproxima; **não** faça merge em `main` antes de Início, Missões e a navegação estarem prontos |
+| Agente "arruma" além do pedido | `AGENTS.md`, escopo por página, níveis A/B/C, revisão do diff por arquivos alterados |
+| Regressão de lógica de XP/missões | Testes existentes (`GameContext.xp`, `missionPersistence`, `BossContext`) verdes a cada tarefa; sem edição de contextos/serviços em tarefas visuais |
+| PWA servindo versão antiga | Atualizar versão do cache/service worker em T1; testar "atualizar" no app instalado |
+| Cor das áreas ficar parecida com semânticas | Revisar na página piloto, em claro e escuro, com texto sempre ao lado |
+| Mudar URLs quebra instalados/links | Manter URLs; se mudar, redirecionar |
