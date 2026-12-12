@@ -379,29 +379,11 @@
     "valor-arbitrario": 2,
     "glow-sombra": 2
   },
-  "src/pages/settings/IntegrationsSettings.tsx": {
-    "legado": 3,
-    "caixa-alta": 5,
-    "cor-tailwind-paleta": 3,
-    "valor-arbitrario": 3
-  },
-  "src/pages/settings/LegalSettings.tsx": {
-    "glow-sombra": 1,
-    "valor-arbitrario": 1
-  },
   "src/pages/settings/ProfileSettings.tsx": {
     "legado": 2,
     "valor-arbitrario": 1,
     "glow-sombra": 1,
     "caixa-alta": 7
-  },
-  "src/pages/settings/SettingsHub.tsx": {
-    "cor-literal": 2,
-    "glow-sombra": 2,
-    "gradiente": 1,
-    "legado": 1,
-    "valor-arbitrario": 2,
-    "caixa-alta": 4
   },
   "src/pages/settings/StatisticsSettings.tsx": {
     "valor-arbitrario": 1,

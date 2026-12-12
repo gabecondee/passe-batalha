@@ -156,7 +156,7 @@ export default function ProfileSettings() {
   return (
     <MainLayout>
       <div className="space-y-6 max-w-2xl mx-auto pb-8">
-        <SettingsHeader icon={User} title="Editar Perfil" backTo="/settings" />
+        <SettingsHeader icon={User} title="Editar perfil" backTo="/profile" />
 
         {/* Photo card */}
         <div className="fantasy-card p-6 flex flex-col items-center gap-4">

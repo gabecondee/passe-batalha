@@ -1,5 +1,7 @@
 import { useId, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { Button } from '@/components/ui/button';
 import { CharacterCard } from '@/components/dashboard/CharacterCard';
 import { AttributeRadar } from '@/components/dashboard/AttributeRadar';
 import { useGame } from '@/contexts/GameContext';
@@ -80,6 +82,9 @@ export default function Profile() {
           <p className="text-muted-foreground">
             Visualize sua evolução completa
           </p>
+          <Button asChild variant="outline" className="mt-3">
+            <Link to="/settings/profile">Editar perfil</Link>
+          </Button>
         </div>
 
         {/* Character Card with Upload */}

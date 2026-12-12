@@ -1,54 +1,38 @@
-import { ArrowLeft, ScrollText, FileText, Shield } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { ChevronRight, FileText, Shield } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { MainLayout } from '@/components/layout/MainLayout';
-import { SettingsCard } from '@/components/settings/SettingsCard';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { Card } from '@/components/ui/card';
+
+const documents = [
+  { icon: FileText, title: 'Termos de uso', description: 'Regras e condições de uso da plataforma.', to: '/terms' },
+  { icon: Shield, title: 'Política de privacidade', description: 'Como tratamos e protegemos seus dados.', to: '/privacy' },
+] as const;
 
 export default function LegalSettings() {
-  const navigate = useNavigate();
   return (
     <MainLayout>
-      <div className="space-y-6 max-w-3xl mx-auto pb-8">
-        <button
-          onClick={() => navigate('/settings')}
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Voltar
-        </button>
+      <div className="mx-auto max-w-3xl space-y-6">
+        <PageHeader title="Documentos legais" backTo="/settings" />
 
-        <div className="text-center">
-          <div className="flex items-center justify-center gap-2">
-            <ScrollText
-              className="w-10 h-10 text-primary flex-shrink-0"
-              style={{ filter: 'drop-shadow(0 0 8px hsl(var(--primary) / 0.55))' }}
-            />
-            <h1
-              className="font-display text-[1.35rem] leading-tight tracking-[0.1em] font-bold text-primary"
-              style={{ textShadow: '0 0 10px hsl(var(--primary) / 0.4)' }}
-            >
-              DOCUMENTOS LEGAIS
-            </h1>
-          </div>
-          <p className="text-sm text-muted-foreground mt-2 px-6">
-            Consulte os documentos oficiais da plataforma.
-          </p>
-        </div>
-
-
-        <div className="space-y-3">
-          <SettingsCard
-            icon={FileText}
-            title="Termos de Uso"
-            description="Regras e condições de uso da plataforma."
-            to="/terms"
-          />
-          <SettingsCard
-            icon={Shield}
-            title="Política de Privacidade"
-            description="Como tratamos e protegemos seus dados."
-            to="/privacy"
-          />
-        </div>
+        <ul className="space-y-3">
+          {documents.map(({ icon: Icon, title, description, to }) => (
+            <li key={to}>
+              <Card asChild variant="interactive">
+                <Link to={to}>
+                  <div className="flex items-center gap-3">
+                    <Icon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold">{title}</p>
+                      <p className="text-sm text-muted-foreground">{description}</p>
+                    </div>
+                    <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+                  </div>
+                </Link>
+              </Card>
+            </li>
+          ))}
+        </ul>
       </div>
     </MainLayout>
   );
