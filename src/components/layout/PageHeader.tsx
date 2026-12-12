@@ -7,16 +7,22 @@ interface PageHeaderProps {
   title: string;
   description?: string;
   backTo?: To;
+  onBack?: () => void;
   actions?: ReactNode;
 }
 
-export function PageHeader({ title, description, backTo, actions }: PageHeaderProps) {
+export function PageHeader({ title, description, backTo, onBack, actions }: PageHeaderProps) {
   return (
     <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
       <div className="flex min-w-0 items-start gap-2">
         {backTo && (
           <Button asChild variant="ghost" size="icon" className="shrink-0">
             <Link to={backTo} aria-label="Voltar"><ArrowLeft aria-hidden="true" /></Link>
+          </Button>
+        )}
+        {!backTo && onBack && (
+          <Button type="button" variant="ghost" size="icon" className="shrink-0" onClick={onBack} aria-label="Voltar">
+            <ArrowLeft aria-hidden="true" />
           </Button>
         )}
         <div>

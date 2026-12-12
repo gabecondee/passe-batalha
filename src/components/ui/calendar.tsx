@@ -10,7 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker> & { touchTargets?: boolean };
 
-function Calendar({ className, classNames, showOutsideDays = true, touchTargets = false, ...props }: CalendarProps) {
+function Calendar({ className, classNames, components, showOutsideDays = true, touchTargets = false, ...props }: CalendarProps) {
   const dayWidth = touchTargets ? "w-11" : "w-9";
   const daySize = touchTargets ? "size-11" : "size-9";
   return (
@@ -34,7 +34,7 @@ function Calendar({ className, classNames, showOutsideDays = true, touchTargets 
         nav_button_next: "absolute right-1",
         table: "w-full border-collapse space-y-1",
         head_row: "flex",
-        head_cell: cn("text-muted-foreground rounded-md font-normal text-[0.8rem]", dayWidth),
+        head_cell: cn("text-muted-foreground rounded-md font-normal text-xs", dayWidth),
         row: "flex w-full mt-2",
         cell: cn(daySize, "text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20"),
         day: cn(buttonVariants({ variant: "ghost" }), daySize, "p-0 font-normal aria-selected:opacity-100"),
@@ -72,7 +72,7 @@ function Calendar({ className, classNames, showOutsideDays = true, touchTargets 
               <SelectTrigger aria-label={label} className={cn("pr-1.5 font-medium", touchTargets ? "h-11" : "h-8 focus:ring-0")}>
                 <SelectValue>{selected?.props?.children}</SelectValue>
               </SelectTrigger>
-              <SelectContent position="popper" className="z-[200]">
+              <SelectContent position="popper">
                 <ScrollArea className="h-60">
                   {options.map((option, id: number) => (
                     <SelectItem key={`${option.props.value}-${id}`} value={option.props.value?.toString() ?? ""} className={touchTargets ? "min-h-11" : undefined}>
@@ -84,6 +84,7 @@ function Calendar({ className, classNames, showOutsideDays = true, touchTargets 
             </Select>
           );
         },
+        ...components,
       }}
       {...props}
     />

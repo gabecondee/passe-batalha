@@ -39,7 +39,7 @@ Variantes: `default` (primária, preenchida), `secondary` (neutra), `outline`, `
 Altura 44, `rounded-lg`, borda `input`, foco `ring`. Sempre dentro de `FormField`. Proibido `<input>`/`<select>` nativo estilizado à mão.
 
 ### FormField
-`label` (acima, `text-sm font-semibold`) + controle + `hint` (opcional, `muted-foreground`) + `error` (texto `destructive` com ícone, não só borda vermelha). Se o projeto já usa `react-hook-form` + `zod`, use o `Form` do shadcn por baixo; **verifique antes** o que os formulários atuais usam e padronize no que for maioria. Use a função filha de `FormField` para repassar os atributos de rotulagem, ajuda e erro ao controle. Marque campos opcionais com “(opcional)”.
+`label` (acima, `text-sm font-semibold`) + controle + `hint` (opcional, `muted-foreground`) + `error` (texto `destructive` com ícone, não só borda vermelha). Para opções booleanas independentes, `inline` alinha o rótulo e o controle na mesma linha. Se o projeto já usa `react-hook-form` + `zod`, use o `Form` do shadcn por baixo; **verifique antes** o que os formulários atuais usam e padronize no que for maioria. Use a função filha de `FormField` para repassar os atributos de rotulagem, ajuda e erro ao controle. Marque campos opcionais com “(opcional)”.
 
 ### Card
 `Card`, `CardHeader`, `CardTitle`, `CardContent`, `CardFooter`. `bg-card border border-border rounded-2xl`, padding `p-4 md:p-5`. Variante `interactive` com `asChild` para um `<a>`/`<button>` semântico, com `hover:bg-muted/60` e foco visível. Sem borda colorida, sem sombra.

@@ -26,6 +26,10 @@
 }
 
 @layer utilities {
+  .mb-safe-area {
+    margin-bottom: env(safe-area-inset-bottom);
+  }
+
   .number-stepper-input {
     appearance: textfield;
   }
