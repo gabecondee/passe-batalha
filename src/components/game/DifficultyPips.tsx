@@ -1,7 +1,7 @@
 import { MISSION_DIFFICULTIES } from '@/lib/missionDifficultyConfig';
 import { cn } from '@/lib/utils';
 
-export function DifficultyPips({ level }: { level: number }) {
+export function DifficultyPips({ level, label }: { level: number; label?: string }) {
   const difficulty = MISSION_DIFFICULTIES.find(item => item.level === level);
   if (!difficulty) return <span className="text-sm text-muted-foreground">Dificuldade indefinida</span>;
 
@@ -12,7 +12,7 @@ export function DifficultyPips({ level }: { level: number }) {
           <span key={pip} className={cn('size-2 rounded-full border', pip <= level ? 'border-foreground bg-foreground' : 'border-muted-foreground')} />
         ))}
       </span>
-      {difficulty.label}
+      {label ?? difficulty.label}
     </span>
   );
 }

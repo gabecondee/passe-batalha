@@ -25,15 +25,6 @@
     "cor-tailwind-paleta": 8,
     "gradiente": 1
   },
-  "src/components/bosses/BossQuizDialog.tsx": {
-    "cor-tailwind-paleta": 6,
-    "valor-arbitrario": 5,
-    "blur": 1,
-    "animacao-infinita": 2,
-    "glow-sombra": 2,
-    "caixa-alta": 6,
-    "gradiente": 1
-  },
   "src/components/dashboard/AttributeRadar.tsx": {
     "legado": 1,
     "caixa-alta": 1,
@@ -273,20 +264,11 @@
     "glow-sombra": 1
   },
   "src/pages/BossDetail.tsx": {
-    "cor-tailwind-paleta": 44,
-    "gradiente": 2,
-    "caixa-alta": 19,
-    "valor-arbitrario": 19,
-    "glow-sombra": 6,
-    "blur": 1
-  },
-  "src/pages/Bosses.tsx": {
-    "cor-literal": 4,
-    "glow-sombra": 4,
+    "cor-tailwind-paleta": 35,
     "gradiente": 1,
-    "caixa-alta": 12,
-    "cor-tailwind-paleta": 29,
-    "valor-arbitrario": 11,
+    "caixa-alta": 13,
+    "valor-arbitrario": 18,
+    "glow-sombra": 6,
     "blur": 1
   },
   "src/pages/Dashboard.tsx": {

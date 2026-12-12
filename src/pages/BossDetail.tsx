@@ -1,4 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom';
+import { BossBestiaryDialog } from '@/components/bosses/BossBestiaryDialog';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { PageTransition } from '@/components/layout/PageTransition';
 import {
@@ -20,7 +21,7 @@ import {
 import {
   Skull, Swords, Trophy, XCircle, Star, ArrowLeft,
   Clock, AlertTriangle, CheckCircle2, X, Shield,
-  BookOpen, Heart, Crosshair, Trash2,
+  Heart, Trash2,
 } from 'lucide-react';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useState } from 'react';
@@ -30,7 +31,6 @@ export default function BossDetail() {
   const navigate = useNavigate();
   const { bosses, getBattle, startBattle, recordDayAction, getProgress, abandonBattle, deleteBoss } = useBoss();
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
-  const [bestiaryOpen, setBestiaryOpen] = useState(false);
   const [confirmStartOpen, setConfirmStartOpen] = useState(false);
   const [confirmAbandonOpen, setConfirmAbandonOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -170,16 +170,8 @@ export default function BossDetail() {
             </p>
           </div>
 
-          {/* ACESSAR BESTIÁRIO */}
-          <div className="flex justify-center animate-fade-in" style={{ animationDelay: '0.15s' }}>
-            <Button
-              variant="outline"
-              onClick={() => setBestiaryOpen(true)}
-              className="border-primary/40 text-primary hover:bg-primary/10 px-6"
-            >
-              <BookOpen className="w-4 h-4 mr-2" />
-              Acessar Bestiário
-            </Button>
+          <div className="flex justify-center">
+            <BossBestiaryDialog boss={boss} displayName={displayName} subtitle={subtitle} />
           </div>
 
           {/* VIDA DO BOSS */}
@@ -448,102 +440,6 @@ export default function BossDetail() {
               )}
             </div>
           )}
-
-          {/* BESTIÁRIO MODAL */}
-          <Dialog open={bestiaryOpen} onOpenChange={setBestiaryOpen}>
-            <DialogContent className="bg-card border-border/50 max-h-[85vh] overflow-y-auto max-w-lg">
-              <DialogHeader>
-                <DialogTitle className="font-display text-2xl tracking-wider uppercase bg-gradient-to-r from-amber-300 via-primary to-amber-500 bg-clip-text text-transparent text-center">
-                  {displayName}
-                </DialogTitle>
-                {subtitle && (
-                  <p className="text-center text-sm text-foreground/80">{subtitle}</p>
-                )}
-              </DialogHeader>
-
-              <div className="space-y-4 pt-2">
-                {boss.description && (
-                  <section className="space-y-2">
-                    <h3 className="text-xs uppercase tracking-widest text-primary font-semibold flex items-center gap-2">
-                      <BookOpen className="w-3.5 h-3.5" /> Descrição
-                    </h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{boss.description}</p>
-                  </section>
-                )}
-
-                {boss.origin && (
-                  <section className="space-y-2">
-                    <h3 className="text-xs uppercase tracking-widest text-primary font-semibold">Origem</h3>
-                    <p className="text-sm text-muted-foreground italic leading-relaxed">"{boss.origin}"</p>
-                  </section>
-                )}
-
-                {boss.abilities && boss.abilities.length > 0 && (
-                  <section className="space-y-2">
-                    <h3 className="text-xs uppercase tracking-widest text-red-400 font-semibold flex items-center gap-2">
-                      <Shield className="w-3.5 h-3.5" /> Habilidades
-                    </h3>
-                    <div className="space-y-2">
-                      {boss.abilities.map((a, i) => (
-                        <div key={i} className="p-3 rounded-lg bg-red-500/5 border border-red-500/20">
-                          <p className="text-sm font-semibold text-red-400">{a.name}</p>
-                          <p className="text-xs text-muted-foreground mt-1">{a.description}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {boss.weaknesses && boss.weaknesses.length > 0 && (
-                  <section className="space-y-2">
-                    <h3 className="text-xs uppercase tracking-widest text-green-400 font-semibold flex items-center gap-2">
-                      <Crosshair className="w-3.5 h-3.5" /> Fraquezas
-                    </h3>
-                    <div className="space-y-2">
-                      {boss.weaknesses.map((w, i) => (
-                        <div key={i} className="p-3 rounded-lg bg-green-500/5 border border-green-500/20">
-                          <p className="text-sm font-semibold text-green-400">{w.name}</p>
-                          <p className="text-xs text-muted-foreground mt-1">{w.description}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {(() => {
-                  const penaltyAreas = boss.rules?.penaltyAreas || [boss.attributeArea || 'Mental'];
-                  const rewardAreas = boss.rules?.rewardAreas || [boss.attributeArea || 'Mental'];
-                  const penaltyPoints = boss.rules?.penaltyPoints ?? boss.penaltyXp ?? 100;
-                  const rewardXp = boss.rules?.rewardXp ?? boss.xpReward ?? 300;
-
-                  const splitAreas = (total: number, areas: string[]) => {
-                    if (areas.length === 2) {
-                      const first = Math.round(total * 0.3);
-                      return [first, total - first];
-                    }
-                    if (areas.length === 0) return [] as number[];
-                    const base = Math.floor(total / areas.length);
-                    const rest = total - base * areas.length;
-                    return areas.map((_, i) => base + (i < rest ? 1 : 0));
-                  };
-                  const fmtDist = (total: number, areas: string[], sign: '+' | '-') => {
-                    const parts = splitAreas(total, areas);
-                    return areas.map((a, i) => `${sign}${parts[i]} em ${a}`).join(' e ');
-                  };
-                  return (
-                    <section className="space-y-2">
-                      <h3 className="text-xs uppercase tracking-widest text-amber-400 font-semibold">Regras da Batalha</h3>
-                      <div className="text-xs text-muted-foreground space-y-1.5 p-3 rounded-lg bg-amber-500/5 border border-amber-500/20">
-                        <p>💀 <span className="text-foreground">Penalidade:</span> -{penaltyPoints} XP | {fmtDist(penaltyPoints, penaltyAreas, '-')}</p>
-                        <p>🏆 <span className="text-foreground">Recompensa:</span> +{rewardXp} XP | {fmtDist(rewardXp, rewardAreas, '+')}</p>
-                        <p>📜 <span className="text-foreground">Pós-batalha:</span> Compartilhar o resultado na aba "Arena de Chefões" da comunidade (mesmo em caso de derrota).</p>
-                      </div>
-                    </section>
-                  );
-                })()}
-              </div>
-            </DialogContent>
-          </Dialog>
 
           {/* CONFIRMAR INÍCIO DE BATALHA */}
           <Dialog open={confirmStartOpen} onOpenChange={setConfirmStartOpen}>
