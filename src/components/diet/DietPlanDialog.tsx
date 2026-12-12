@@ -1,16 +1,17 @@
-import { useState, useEffect, useMemo } from 'react';
-import { motion } from 'framer-motion';
-import { ChevronUp, ChevronDown, Save, CalendarIcon } from 'lucide-react';
+import { useEffect, useMemo, useState, type ComponentProps } from 'react';
+import { CalendarIcon } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { NumberStepper } from '@/components/layout/NumberStepper';
+import { ResponsiveDialog } from '@/components/layout/ResponsiveDialog';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
+import { FormField } from '@/components/ui/form-field';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useGame } from '@/contexts/GameContext';
 import { supabase } from '@/integrations/supabase/client';
 import type { TablesUpdate } from '@/integrations/supabase/types';
-import { cn } from '@/lib/utils';
 
 export interface DietPlan {
   gender: 'homem' | 'mulher';
@@ -26,6 +27,7 @@ interface Props {
   onOpenChange: (o: boolean) => void;
   onGenerate: (plan: DietPlan) => void;
   initial?: Partial<DietPlan>;
+  onCloseAutoFocus?: ComponentProps<typeof ResponsiveDialog>['onCloseAutoFocus'];
 }
 
 function calculateAgeFromBirthDate(birthDateString?: string | null): number | null {
@@ -53,58 +55,7 @@ const goals = [
   { id: 'manutencao', label: 'Manutenção' },
 ] as const;
 
-function NumberStepper({
-  value,
-  onChange,
-  min,
-  max,
-  suffix,
-}: {
-  value: number;
-  onChange: (v: number) => void;
-  min: number;
-  max: number;
-  suffix?: string;
-}) {
-  return (
-    <div className="flex items-center justify-between rounded-2xl border border-border/40 bg-secondary/40 p-3 backdrop-blur-sm">
-      <div className="flex items-center gap-2 sm:gap-3 w-full justify-between">
-        <button
-          type="button"
-          onClick={() => onChange(Math.max(min, value - 1))}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-background/60 text-primary transition-all hover:bg-primary/20 hover:shadow-[0_0_12px_hsl(var(--primary)/0.5)] active:scale-95 shrink-0"
-          aria-label="Diminuir"
-        >
-          <ChevronDown className="h-4 w-4" />
-        </button>
-        <div className="flex items-center justify-center">
-          <input
-            type="number"
-            value={value}
-            min={min}
-            max={max}
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              if (Number.isFinite(n)) onChange(Math.min(max, Math.max(min, n)));
-            }}
-            className="w-14 bg-transparent text-center font-display text-lg font-semibold tabular-nums text-gradient-cyan outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-          />
-          {suffix && <span className="text-xs text-muted-foreground ml-0.5">{suffix}</span>}
-        </div>
-        <button
-          type="button"
-          onClick={() => onChange(Math.min(max, value + 1))}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-background/60 text-primary transition-all hover:bg-primary/20 hover:shadow-[0_0_12px_hsl(var(--primary)/0.5)] active:scale-95 shrink-0"
-          aria-label="Aumentar"
-        >
-          <ChevronUp className="h-4 w-4" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export function DietPlanDialog({ open, onOpenChange, onGenerate, initial }: Props) {
+export function DietPlanDialog({ open, onOpenChange, onGenerate, initial, onCloseAutoFocus }: Props) {
   const { user, refreshProfile } = useGame();
 
   const profileAge = useMemo(() => calculateAgeFromBirthDate(user.birthDate), [user.birthDate]);
@@ -192,161 +143,113 @@ export function DietPlanDialog({ open, onOpenChange, onGenerate, initial }: Prop
     }
   };
 
+  const needsProfile = !profileGender || !user.birthDate || !user.height || !user.weight;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto border-primary/30 bg-background/80 backdrop-blur-2xl">
-        <DialogHeader>
-          <DialogTitle className="font-display text-xl uppercase tracking-widest text-gradient-cyan">
-            Configurar Plano Alimentar
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-6 pt-2">
-          {/* Missing Profile Fields Section */}
-          {(!profileGender || !user.birthDate || !user.height || !user.weight) && (
-            <div className="space-y-4 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-              <p className="font-display text-[10px] uppercase tracking-[0.2em] text-primary font-semibold">
-                Preencha os dados ausentes do seu Perfil
-              </p>
-
-              {/* Sexo */}
-              {!profileGender && (
-                <div className="space-y-2">
-                  <p className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">SEXO</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['homem', 'mulher'] as const).map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        onClick={() => setGender(g)}
-                        className={cn(
-                          'rounded-xl border-2 px-3 py-2.5 font-display text-sm uppercase tracking-wider transition',
-                          gender === g
-                            ? 'border-primary bg-primary/15 text-primary shadow-[0_0_18px_hsl(var(--primary)/0.35)]'
-                            : 'border-border/60 bg-card/40 text-muted-foreground hover:border-primary/40',
-                        )}
-                      >
-                        {g === 'homem' ? 'Homem' : 'Mulher'}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Data de Nascimento */}
-              {!user.birthDate && (
-                <div className="space-y-1.5">
-                  <p className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Data de Nascimento</p>
+    <ResponsiveDialog
+      title="Configurar plano alimentar"
+      open={open}
+      onOpenChange={onOpenChange}
+      onCloseAutoFocus={onCloseAutoFocus}
+      closeLabel="Cancelar"
+      scrollBody
+      actions={<Button type="button" onClick={submit} loading={saving}>Salvar plano</Button>}
+    >
+      <div className="space-y-4">
+        {needsProfile && (
+          <fieldset className="space-y-4">
+            <legend className="mb-2 text-base font-bold">Dados do perfil</legend>
+            {!profileGender && (
+              <FormField label="Sexo">
+                {field => (
+                  <Select value={gender} onValueChange={value => {
+                    if (value === 'homem' || value === 'mulher') setGender(value);
+                  }}>
+                    <SelectTrigger {...field}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="homem">Homem</SelectItem>
+                      <SelectItem value="mulher">Mulher</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              </FormField>
+            )}
+            {!user.birthDate && (
+              <FormField label="Data de nascimento">
+                {field => (
                   <Popover>
                     <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className={cn(
-                          'h-11 w-full justify-start text-left font-normal bg-secondary/40 border-border/40',
-                          !birthDate && 'text-muted-foreground'
-                        )}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4 text-primary" />
-                        {formattedBirthDate ? formattedBirthDate : <span>Selecione sua data</span>}
+                      <Button {...field} type="button" variant="outline" className="w-full justify-start">
+                        <CalendarIcon aria-hidden="true" />
+                        {formattedBirthDate ?? 'Selecionar data'}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0 z-[100]" align="start">
+                    <PopoverContent className="w-auto p-0" align="start">
                       <Calendar
                         mode="single"
                         captionLayout="dropdown-buttons"
                         fromYear={1920}
                         toYear={new Date().getFullYear()}
                         selected={birthDate ? parseISO(birthDate) : undefined}
-                        onSelect={(date) => {
-                          if (date) {
-                            const year = date.getFullYear();
-                            const month = String(date.getMonth() + 1).padStart(2, '0');
-                            const day = String(date.getDate()).padStart(2, '0');
-                            setBirthDate(`${year}-${month}-${day}`);
-                          }
+                        onSelect={date => {
+                          if (date) setBirthDate(format(date, 'yyyy-MM-dd'));
                         }}
                         locale={ptBR}
                         initialFocus
+                        touchTargets
                       />
                     </PopoverContent>
                   </Popover>
-                </div>
-              )}
-
-              {/* Altura */}
-              {!user.height && (
-                <div>
-                  <p className="mb-1.5 text-xs uppercase tracking-wider text-muted-foreground font-semibold">Qual a sua altura?</p>
-                  <NumberStepper value={height} onChange={setHeight} min={120} max={230} suffix="cm" />
-                </div>
-              )}
-
-              {/* Peso */}
-              {!user.weight && (
-                <div>
-                  <p className="mb-1.5 text-xs uppercase tracking-wider text-muted-foreground font-semibold">Seu peso</p>
-                  <NumberStepper value={weight} onChange={setWeight} min={30} max={250} suffix="kg" />
-                </div>
-              )}
-            </div>
+                )}
+              </FormField>
+            )}
+            {!user.height && (
+              <NumberStepper
+                editable label="Altura (cm)" value={String(height)} min={120} max={230} inputStep={1}
+                parseAdjustmentValue={Number} onChange={value => {
+                  const amount = Number(value);
+                  if (Number.isFinite(amount)) setHeight(Math.min(230, Math.max(120, amount)));
+                }}
+              />
+            )}
+            {!user.weight && (
+              <NumberStepper
+                editable label="Peso (kg)" value={String(weight)} min={30} max={250} inputStep={1}
+                parseAdjustmentValue={Number} onChange={value => {
+                  const amount = Number(value);
+                  if (Number.isFinite(amount)) setWeight(Math.min(250, Math.max(30, amount)));
+                }}
+              />
+            )}
+          </fieldset>
+        )}
+        <FormField label="Nível de atividade física">
+          {field => (
+            <Select value={activity} onValueChange={value => {
+              const option = activities.find(item => item.id === value);
+              if (option) setActivity(option.id);
+            }}>
+              <SelectTrigger {...field}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {activities.map(option => <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
           )}
-
-          {/* Activity */}
-          <div className="space-y-2">
-            <p className="text-xs uppercase tracking-wider text-muted-foreground">Nível de atividade física</p>
-            <div className="grid grid-cols-2 gap-2">
-              {activities.map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => setActivity(a.id)}
-                  className={cn(
-                    'rounded-xl border-2 px-3 py-2.5 text-sm transition',
-                    activity === a.id
-                      ? 'border-primary bg-primary/15 text-primary shadow-[0_0_14px_hsl(var(--primary)/0.3)]'
-                      : 'border-border/60 bg-card/40 text-muted-foreground hover:border-primary/40',
-                  )}
-                >
-                  {a.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Goal */}
-          <div className="space-y-2">
-            <p className="text-xs uppercase tracking-wider text-muted-foreground">Qual é o seu objetivo?</p>
-            <div className="grid grid-cols-1 gap-2">
-              {goals.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => setGoal(g.id)}
-                  className={cn(
-                    'rounded-xl border-2 px-3 py-2.5 text-sm transition',
-                    goal === g.id
-                      ? 'border-primary bg-primary/15 text-primary shadow-[0_0_14px_hsl(var(--primary)/0.3)]'
-                      : 'border-border/60 bg-card/40 text-muted-foreground hover:border-primary/40',
-                  )}
-                >
-                  {g.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-            <Button
-              onClick={submit}
-              disabled={saving}
-              className="w-full rounded-xl bg-gradient-to-r from-primary to-accent py-6 font-display text-base uppercase tracking-widest text-primary-foreground shadow-[0_0_24px_hsl(var(--primary)/0.5)]"
-            >
-              <Save className="mr-2 h-5 w-5" />
-              {saving ? 'Salvando...' : 'Salvar Plano'}
-            </Button>
-          </motion.div>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </FormField>
+        <FormField label="Objetivo">
+          {field => (
+            <Select value={goal} onValueChange={value => {
+              const option = goals.find(item => item.id === value);
+              if (option) setGoal(option.id);
+            }}>
+              <SelectTrigger {...field}><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {goals.map(option => <SelectItem key={option.id} value={option.id}>{option.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
+        </FormField>
+      </div>
+    </ResponsiveDialog>
   );
 }

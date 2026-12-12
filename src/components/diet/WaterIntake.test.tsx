@@ -24,7 +24,7 @@ vi.mock('@/integrations/supabase/client', () => ({
 }));
 afterEach(cleanup);
 
-it('opens the blue history card and shows daily and monthly totals without changing cup controls', async () => {
+it('opens the water history and shows daily and monthly totals without changing cup controls', async () => {
   const queryClient = new QueryClient();
   const onCheck = vi.fn();
   render(
@@ -48,10 +48,10 @@ it('opens the blue history card and shows daily and monthly totals without chang
   expect(within(dialog).getByText(/9 de dezembro.* · 1,5 L/)).toBeInTheDocument();
   expect(within(dialog).getByRole('button', { name: /8 de dezembro.*sem registro/ })).toBeInTheDocument();
 
-  fireEvent.click(within(dialog).getByRole('button', { name: '30 dias' }));
+  fireEvent.click(within(dialog).getByRole('radio', { name: '30 dias' }));
   expect(await within(dialog).findByText('0,67 L')).toBeInTheDocument();
 
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Último ano' }));
+  fireEvent.click(within(dialog).getByRole('radio', { name: 'Último ano' }));
   expect(await within(dialog).findByRole('button', { name: '12/2026, 1 L' })).toBeInTheDocument();
   expect(within(dialog).getByText('0,67 L')).toBeInTheDocument();
 });

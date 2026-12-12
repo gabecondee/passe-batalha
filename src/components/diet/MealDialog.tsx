@@ -1,10 +1,8 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { UtensilsCrossed } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useEffect, useId, useState, type ComponentProps } from 'react';
+import { ResponsiveDialog } from '@/components/layout/ResponsiveDialog';
 import { Button } from '@/components/ui/button';
+import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 
 interface Props {
   open: boolean;
@@ -12,11 +10,12 @@ interface Props {
   onSave: (name: string, time: string) => void;
   initialName?: string;
   initialTime?: string;
+  onCloseAutoFocus?: ComponentProps<typeof ResponsiveDialog>['onCloseAutoFocus'];
 }
 
 const suggestions = ['Café da manhã', 'Almoço', 'Jantar', 'Pré-treino', 'Pós-treino', 'Lanche'];
 
-export function MealDialog({ open, onOpenChange, onSave, initialName, initialTime }: Props) {
+export function MealDialog({ open, onOpenChange, onSave, initialName, initialTime, onCloseAutoFocus }: Props) {
   const [name, setName] = useState(initialName ?? '');
   const [time, setTime] = useState(initialTime ?? '08:00');
 
@@ -34,58 +33,39 @@ export function MealDialog({ open, onOpenChange, onSave, initialName, initialTim
     onOpenChange(false);
   };
 
+  const formId = useId();
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md border-primary/30 bg-background/85 backdrop-blur-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-display text-lg uppercase tracking-widest text-gradient-cyan">
-            <UtensilsCrossed className="h-5 w-5" />
-            {initialName ? 'Editar Refeição' : 'Nova Refeição'}
-          </DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 pt-2">
-          <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wider text-muted-foreground">Nome da refeição</Label>
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ex: Café da manhã"
-              className="rounded-xl border-border/60 bg-card/60"
-              autoFocus
-            />
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {suggestions.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setName(s)}
-                className="rounded-full border border-border/60 bg-card/40 px-3 py-1 text-xs text-muted-foreground transition hover:border-primary/50 hover:text-primary"
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-          <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wider text-muted-foreground">Horário</Label>
-            <Input
-              type="time"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              className="rounded-xl border-border/60 bg-card/60"
-            />
-          </div>
-          <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}>
-            <Button
-              onClick={submit}
-              disabled={!name.trim()}
-              className="w-full rounded-xl bg-gradient-to-r from-primary to-accent py-5 font-display text-sm uppercase tracking-widest text-primary-foreground shadow-[0_0_20px_hsl(var(--primary)/0.4)]"
-            >
-              {initialName ? 'Salvar' : 'Criar refeição'}
+    <ResponsiveDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      onCloseAutoFocus={onCloseAutoFocus}
+      title={initialName ? 'Editar refeição' : 'Nova refeição'}
+      closeLabel="Cancelar"
+      scrollBody
+      actions={
+        <Button type="submit" form={formId} disabled={!name.trim()}>
+          {initialName ? 'Salvar alterações' : 'Criar refeição'}
+        </Button>
+      }
+    >
+      <form id={formId} className="space-y-4" onSubmit={event => {
+        event.preventDefault();
+        submit();
+      }}>
+        <FormField label="Nome da refeição">
+          {field => <Input {...field} value={name} onChange={event => setName(event.target.value)} placeholder="Ex.: Café da manhã" />}
+        </FormField>
+        <div className="flex flex-wrap gap-2">
+          {suggestions.map(suggestion => (
+            <Button key={suggestion} type="button" variant="outline" onClick={() => setName(suggestion)}>
+              {suggestion}
             </Button>
-          </motion.div>
+          ))}
         </div>
-      </DialogContent>
-    </Dialog>
+        <FormField label="Horário">
+          {field => <Input {...field} type="time" value={time} onChange={event => setTime(event.target.value)} />}
+        </FormField>
+      </form>
+    </ResponsiveDialog>
   );
 }

@@ -53,30 +53,12 @@
     "glow-sombra": 1,
     "valor-arbitrario": 3
   },
-  "src/components/diet/DietPlanDialog.tsx": {
-    "blur": 2,
-    "valor-arbitrario": 8,
-    "glow-sombra": 6,
-    "caixa-alta": 10,
-    "gradiente": 1
-  },
   "src/components/diet/FoodDialog.tsx": {
     "valor-arbitrario": 7,
     "caixa-alta": 8,
     "blur": 1,
     "gradiente": 1,
     "glow-sombra": 1
-  },
-  "src/components/diet/MealDialog.tsx": {
-    "blur": 1,
-    "caixa-alta": 4,
-    "valor-arbitrario": 1,
-    "gradiente": 1,
-    "glow-sombra": 1
-  },
-  "src/components/diet/WaterIntake.tsx": {
-    "cor-tailwind-paleta": 11,
-    "valor-arbitrario": 3
   },
   "src/components/ErrorBoundary.tsx": {
     "cor-literal": 1,
@@ -205,13 +187,6 @@
     "caixa-alta": 12,
     "cor-literal": 6,
     "gradiente": 1
-  },
-  "src/pages/Diet.tsx": {
-    "cor-literal": 4,
-    "blur": 7,
-    "caixa-alta": 11,
-    "valor-arbitrario": 6,
-    "glow-sombra": 3
   },
   "src/pages/InactiveSubscription.tsx": {
     "cor-literal": 1,
