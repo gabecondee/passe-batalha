@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { differenceInCalendarDays, format, parseISO, subDays, subYears } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { ArrowLeft, BookOpen, Info, Plus } from 'lucide-react';
+import { BookOpen, Info, Plus } from 'lucide-react';
 import { JournalEntryDetails } from '@/components/journal/JournalEntryDetails';
 import { JournalEntryDialog } from '@/components/journal/JournalEntryDialog';
 import { JournalEntryList } from '@/components/journal/JournalEntryList';
@@ -89,34 +89,21 @@ export default function Journal() {
   return (
     <MainLayout>
       <div className="mx-auto max-w-3xl space-y-6 pb-16 md:pb-0">
-        <div className="relative min-h-11 pr-12 md:pr-0">
-          <PageHeader
-            title="Diário de bordo"
-            actions={(
-              <>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-0 top-0 md:static"
-                  aria-label="Voltar"
-                  onClick={() => navigate(-1)}
-                >
-                  <ArrowLeft aria-hidden="true" />
-                </Button>
-                <Button
-                  ref={createButton}
-                  type="button"
-                  size="lg"
-                  className="fixed inset-x-4 bottom-20 z-40 mb-[env(safe-area-inset-bottom)] md:static md:mb-0 md:h-11"
-                  onClick={() => setCreating(true)}
-                >
-                  <Plus aria-hidden="true" /> Criar registro
-                </Button>
-              </>
-            )}
-          />
-        </div>
+        <PageHeader
+          title="Diário de bordo"
+          onBack={() => navigate(-1)}
+          actions={(
+            <Button
+              ref={createButton}
+              type="button"
+              size="lg"
+              className="mb-safe-area fixed inset-x-4 bottom-20 z-40 md:static md:mb-0 md:h-11"
+              onClick={() => setCreating(true)}
+            >
+              <Plus aria-hidden="true" /> Criar registro
+            </Button>
+          )}
+        />
 
         <ResponsiveDialog
           title="Resumo do período"
