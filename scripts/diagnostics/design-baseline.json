@@ -230,15 +230,6 @@
   "src/index.css": {
     "legado": 1
   },
-  "src/pages/Achievements.tsx": {
-    "caixa-alta": 7,
-    "legado": 3,
-    "cor-tailwind-paleta": 14,
-    "valor-arbitrario": 10,
-    "glow-sombra": 4,
-    "gradiente": 2,
-    "blur": 1
-  },
   "src/pages/Agenda.tsx": {
     "cor-tailwind-paleta": 7,
     "caixa-alta": 3,

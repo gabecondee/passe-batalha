@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
+import { useRef, useState, useSyncExternalStore, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer';
@@ -18,11 +18,12 @@ function isDesktop() {
 interface ResponsiveDialogProps {
   title: string;
   description?: string;
-  trigger: ReactElement;
+  trigger?: ReactElement;
   children: ReactNode;
   actions?: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onCloseAutoFocus?: ComponentProps<typeof DialogContent>['onCloseAutoFocus'];
   closeLabel?: string;
   closeDisabled?: boolean;
   scrollBody?: boolean;
@@ -30,7 +31,7 @@ interface ResponsiveDialogProps {
 }
 
 export function ResponsiveDialog({
-  title, description, trigger, children, actions, open, onOpenChange,
+  title, description, trigger, children, actions, open, onOpenChange, onCloseAutoFocus,
   closeLabel = 'Fechar', closeDisabled = false, scrollBody = false, feedback,
 }: ResponsiveDialogProps) {
   const desktop = useSyncExternalStore(subscribe, isDesktop, () => false);
@@ -53,10 +54,11 @@ export function ResponsiveDialog({
 
   return (
     <Root open={isOpen} onOpenChange={handleOpenChange} {...(!useDialog && { dismissible: !closeDisabled })}>
-      <Trigger asChild>{trigger}</Trigger>
+      {trigger && <Trigger asChild>{trigger}</Trigger>}
       <Content
         {...(description ? {} : { 'aria-describedby': undefined })}
         closeDisabled={closeDisabled}
+        onCloseAutoFocus={onCloseAutoFocus}
         className={scrollBody ? 'flex min-h-0 flex-col gap-0 overflow-hidden' : undefined}
         onOpenAutoFocus={scrollBody && !useDialog ? event => {
           event.preventDefault();
