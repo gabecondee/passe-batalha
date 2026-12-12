@@ -91,7 +91,7 @@ Skeleton replica o formato do conteúdo. Toast: confirmação curta de ação (�
 | `EmptyState` | Ilustração/ícone + frase útil + **uma** ação ("Criar a primeira missão") |
 | `ErrorState` | O que falhou + como resolver + "Tentar novamente". Sem pedido de desculpas |
 | `ResponsiveDialog` | Ver acima |
-| `NumberStepper` | −, valor, +; `value` e `onChange` controlados pela página, com `min`, `max`, `step`, `unit` e `label` |
+| `NumberStepper` | −, valor, +; `value` e `onChange` controlados pela página, com `min`, `max`, `step`, `unit` e `label`. O modo `editable` usa campo opcional e preserva o valor digitado como texto, inclusive vazio. `inputStep` permite que a precisão da digitação seja diferente do incremento dos botões. |
 
 ## Padrões de composição
 

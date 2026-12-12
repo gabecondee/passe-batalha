@@ -26,6 +26,15 @@
 }
 
 @layer utilities {
+  .number-stepper-input {
+    appearance: textfield;
+  }
+
+  .number-stepper-input::-webkit-inner-spin-button,
+  .number-stepper-input::-webkit-outer-spin-button {
+    appearance: none;
+  }
+
   .press {
     transition: transform 150ms ease-out;
   }
