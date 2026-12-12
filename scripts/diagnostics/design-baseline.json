@@ -284,16 +284,6 @@
     "valor-arbitrario": 1,
     "cor-tailwind-paleta": 1
   },
-  "src/pages/Inventory.tsx": {
-    "cor-tailwind-paleta": 8,
-    "valor-arbitrario": 10,
-    "glow-sombra": 9,
-    "cor-literal": 3,
-    "caixa-alta": 2,
-    "gradiente": 3,
-    "animacao-infinita": 1,
-    "blur": 2
-  },
   "src/pages/Journal.tsx": {
     "valor-arbitrario": 6,
     "glow-sombra": 3,
