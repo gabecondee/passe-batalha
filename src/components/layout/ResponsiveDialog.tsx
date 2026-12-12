@@ -21,12 +21,16 @@ interface ResponsiveDialogProps {
   trigger: ReactElement;
   children: ReactNode;
   actions?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  closeLabel?: string;
 }
 
-export function ResponsiveDialog({ title, description, trigger, children, actions }: ResponsiveDialogProps) {
+export function ResponsiveDialog({ title, description, trigger, children, actions, open, onOpenChange, closeLabel = 'Fechar' }: ResponsiveDialogProps) {
   const desktop = useSyncExternalStore(subscribe, isDesktop, () => false);
   const [presentation, setPresentation] = useState<'dialog' | 'drawer' | null>(null);
-  const useDialog = presentation ? presentation === 'dialog' : desktop;
+  const isOpen = open ?? presentation !== null;
+  const useDialog = isOpen && presentation ? presentation === 'dialog' : desktop;
   const Root = useDialog ? Dialog : Drawer;
   const Trigger = useDialog ? DialogTrigger : DrawerTrigger;
   const Content = useDialog ? DialogContent : DrawerContent;
@@ -36,10 +40,11 @@ export function ResponsiveDialog({ title, description, trigger, children, action
 
   function handleOpenChange(open: boolean) {
     setPresentation(open ? (desktop ? 'dialog' : 'drawer') : null);
+    onOpenChange?.(open);
   }
 
   return (
-    <Root open={presentation !== null} onOpenChange={handleOpenChange}>
+    <Root open={isOpen} onOpenChange={handleOpenChange}>
       <Trigger asChild>{trigger}</Trigger>
       <Content {...(description ? {} : { 'aria-describedby': undefined })}>
         <div className="space-y-2 pr-12">
@@ -48,7 +53,7 @@ export function ResponsiveDialog({ title, description, trigger, children, action
         </div>
         <div className="py-3">{children}</div>
         <footer className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-border bg-card py-3">
-          <Close asChild><Button type="button" variant="ghost">Fechar</Button></Close>
+          <Close asChild><Button type="button" variant="ghost">{closeLabel}</Button></Close>
           {actions}
         </footer>
       </Content>

@@ -87,7 +87,7 @@ Legenda: ⬜ não iniciado · 🟨 em andamento · ✅ pronto
 | Início | ⬜ | | | |
 | Detalhe de missão | ⬜ | | | |
 | Chefões | ⬜ | | | |
-| Habilidades | ⬜ | | | |
+| Habilidades | 🟨 | | Capturas autenticadas pendentes | Lista com filtro por área, criação visível e confirmação de exclusão. O botão “Ver progresso por área” abre o radar antes dos filtros e preserva a seleção ao fechar. Tela e componentes migrados com 0 violações. Lista, formulário e abertura do radar conferidos no Edge com dados simulados em 375, 768 e 1280 px, em claro e escuro. Pendentes: carregamento e erro próprios da consulta de habilidades, ajuste visual e acessível do radar compartilhado e reorganização da ajuda (nível B). `validate` bloqueado pelo lint preexistente no Supabase. |
 | Conquistas | ⬜ | | | |
 | Loja | ⬜ | | | |
 | Ranking / Perfil / Inventário | ⬜ | | | |

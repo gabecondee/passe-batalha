@@ -1,138 +1,122 @@
-import { useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { useId, useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
-import { AttributeType } from '@/types/game';
-import { cn } from '@/lib/utils';
+import { ResponsiveDialog } from '@/components/layout/ResponsiveDialog';
+import { Button } from '@/components/ui/button';
+import { FormField } from '@/components/ui/form-field';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { AREA_CONFIG, AREA_IDS } from '@/lib/areaConfig';
+import type { AttributeType } from '@/types/game';
 
 interface AddSkillDialogProps {
-  attribute: AttributeType;
-  onAddSkill: (skill: {
-    name: string;
-    description: string;
-    icon: string;
-    attribute: AttributeType;
-  }) => void;
+  initialArea?: AttributeType;
+  onAddSkill: (skill: { name: string; description: string; icon: string; attribute: AttributeType }) => void;
 }
 
-const attributeLabels: Record<AttributeType, string> = {
-  physical: 'Físico',
-  mental: 'Mental',
-  spiritual: 'Espiritual',
-  professional: 'Profissional',
-  financial: 'Financeiro',
+const defaultDescriptions: Record<AttributeType, string> = {
+  physical: 'Habilidade de Físico',
+  mental: 'Habilidade de Mental',
+  spiritual: 'Habilidade de Espiritual',
+  professional: 'Habilidade de Profissional',
+  financial: 'Habilidade de Financeiro',
 };
 
-const suggestedIcons = ['⚔️', '🥋', '🏃', '🎯', '📖', '💡', '🎨', '🎵', '🧘', '💻', '📊', '🌟', '🔥', '💎', '🏆', '🎮'];
+const suggestedIcons = [
+  { value: '⚔️', label: 'Espadas' },
+  { value: '🥋', label: 'Quimono' },
+  { value: '🏃', label: 'Corrida' },
+  { value: '🎯', label: 'Alvo' },
+  { value: '📖', label: 'Livro' },
+  { value: '💡', label: 'Lâmpada' },
+  { value: '🎨', label: 'Paleta de pintura' },
+  { value: '🎵', label: 'Nota musical' },
+  { value: '🧘', label: 'Meditação' },
+  { value: '💻', label: 'Computador' },
+  { value: '📊', label: 'Gráfico' },
+  { value: '🌟', label: 'Estrela' },
+  { value: '🔥', label: 'Fogo' },
+  { value: '💎', label: 'Diamante' },
+  { value: '🏆', label: 'Troféu' },
+  { value: '🎮', label: 'Controle de videogame' },
+];
+const defaultIcon = suggestedIcons[0].value;
 
-export function AddSkillDialog({ attribute, onAddSkill }: AddSkillDialogProps) {
+export function AddSkillDialog({ initialArea, onAddSkill }: AddSkillDialogProps) {
+  const formId = useId();
   const [open, setOpen] = useState(false);
+  const [area, setArea] = useState(initialArea);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [icon, setIcon] = useState('⚔️');
+  const [icon, setIcon] = useState(defaultIcon);
+  const [showNameError, setShowNameError] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!name.trim() || !area) return;
 
     onAddSkill({
       name: name.trim(),
-      description: description.trim() || `Habilidade de ${attributeLabels[attribute]}`,
+      description: description.trim() || defaultDescriptions[area],
       icon,
-      attribute,
+      attribute: area,
     });
 
     setName('');
     setDescription('');
-    setIcon('⚔️');
+    setIcon(defaultIcon);
+    setArea(initialArea);
+    setShowNameError(false);
     setOpen(false);
-  };
+  }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <div className="flex flex-col items-center gap-1.5 shrink-0 w-14">
-          <button className="w-12 h-12 rounded-xl border-2 border-dashed border-border/40 bg-muted/10 flex items-center justify-center hover:border-primary/40 hover:bg-muted/30 transition-all">
-            <Plus className="w-4 h-4 text-muted-foreground" />
-          </button>
-          <span className="text-[10px] text-muted-foreground text-center leading-tight">
-            Adicionar
-          </span>
-        </div>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <span>Nova Habilidade</span>
-            <span className="text-sm font-normal text-muted-foreground">
-              ({attributeLabels[attribute]})
-            </span>
-          </DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="skill-name">Nome da Habilidade</Label>
-            <Input
-              id="skill-name"
-              placeholder="Ex: Taekwondo, Leitura Dinâmica..."
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </div>
+    <ResponsiveDialog
+      title="Nova habilidade"
+      open={open}
+      onOpenChange={setOpen}
+      closeLabel="Cancelar"
+      trigger={
+        <Button type="button" size="lg" className="fixed inset-x-4 bottom-16 z-40 mb-[env(safe-area-inset-bottom)] md:static md:mb-0 md:h-11">
+          <Plus aria-hidden="true" />
+          Criar habilidade
+        </Button>
+      }
+      actions={<Button type="submit" form={formId} disabled={!name.trim() || !area}>Criar habilidade</Button>}
+    >
+      <form id={formId} onSubmit={handleSubmit} className="space-y-4">
+        <FormField label="Nome da habilidade" error={showNameError && !name.trim() ? 'Informe o nome da habilidade.' : undefined}>
+          {field => <Input {...field} value={name} onChange={event => setName(event.target.value)} onBlur={() => setShowNameError(true)} required />}
+        </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="skill-description">Descrição (opcional)</Label>
-            <Textarea
-              id="skill-description"
-              placeholder="Descreva o que essa habilidade representa..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={2}
-            />
-          </div>
+        <FormField label="Área">
+          {field => (
+            <Select required value={area ?? ''} onValueChange={value => setArea(AREA_IDS.find(id => id === value))}>
+              <SelectTrigger {...field}><SelectValue placeholder="Selecione uma área" /></SelectTrigger>
+              <SelectContent>
+                {AREA_IDS.map(id => <SelectItem key={id} value={id}>{AREA_CONFIG[id].label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
+        </FormField>
 
-          <div className="space-y-2">
-            <Label>Ícone</Label>
-            <div className="flex flex-wrap gap-2">
-              {suggestedIcons.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  onClick={() => setIcon(emoji)}
-                  className={cn(
-                    "w-10 h-10 rounded-lg border text-xl flex items-center justify-center transition-all",
-                    icon === emoji
-                      ? "border-primary bg-primary/20 scale-110"
-                      : "border-border hover:border-primary/50"
-                  )}
-                >
-                  {emoji}
-                </button>
+        <FormField label="Descrição" optional>
+          {field => <Textarea {...field} value={description} onChange={event => setDescription(event.target.value)} rows={2} />}
+        </FormField>
+
+        <FormField label="Ícone">
+          {field => (
+            <ToggleGroup {...field} type="single" className="flex flex-wrap gap-2" value={icon} onValueChange={value => { if (value) setIcon(value); }}>
+              {suggestedIcons.map(option => (
+                <ToggleGroupItem key={option.value} value={option.value} aria-label={option.label}>
+                  <span aria-hidden="true">{option.value}</span>
+                </ToggleGroupItem>
               ))}
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-4">
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={!name.trim()}>
-              <Plus className="w-4 h-4 mr-2" />
-              Adicionar
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+            </ToggleGroup>
+          )}
+        </FormField>
+      </form>
+    </ResponsiveDialog>
   );
 }
